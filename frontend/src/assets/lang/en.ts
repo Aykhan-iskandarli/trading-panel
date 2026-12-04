@@ -90,7 +90,7 @@ export const en: ITranslation = {
     data_token_saved: 'Token saved',
     data_sync_title: 'Load data',
     data_preset_test: 'Test · 3 days, H1',
-    data_preset_full: 'Full · 2 years, all timeframes',
+    data_preset_full: 'Full · 5 years, all timeframes',
     data_sync_instruments: 'Instruments',
     data_group: '{{name}} and partners',
     data_select_all: 'All',

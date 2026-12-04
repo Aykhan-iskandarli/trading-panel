@@ -1,6 +1,6 @@
 """Sync OANDA candles into the local store, fetching only what is missing.
 
-    python -m market.sync                                  # all v1 instruments, default timeframes, 730 days
+    python -m market.sync                                  # all v1 instruments, default timeframes, 1825 days
     python -m market.sync --instruments XAU_USD --tfs H1 --days 5
 
 Each page is written as soon as it arrives, so an interrupted sync loses nothing; running it
@@ -24,7 +24,7 @@ from .store import Store
 from .timeframes import OANDA_GRANULARITIES, tf_seconds
 
 DEFAULT_TFS: tuple[str, ...] = ("M1", "M5", "M15", "H1", "H4", "D", "W")
-MAX_DAYS = 730  # the user's limit: at most 2 years of history for now
+MAX_DAYS = 1825  # the user's limit: 5 years of history (raised from 2 years on 2026-12-04)
 DAY = 86400
 
 # A single writer per process: a Data-page sync job and the minute auto sync touch the same

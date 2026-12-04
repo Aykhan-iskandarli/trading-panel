@@ -26,7 +26,7 @@ Qrup üçün **mini TradingView**: OANDA datası üzərində qrafik və onun üs
 
 ## Plan (v1)
 
-1. **Data:** əsas aktivlər `XAU_USD` və `NAS100_USD`, partnyorlar indikatordakı kimi: `XAG_USD`, `XCU_USD`, `XAU_EUR` (qızıl) və `SPX500_USD`, `US30_USD` (Nasdaq). Ən çox 2 il tarix. Saxlanılır: M1 (əsas data) və OANDA-nın öz M5, M15, H1, H4, D, W şamları.
+1. **Data:** əsas aktivlər `XAU_USD` və `NAS100_USD`, partnyorlar indikatordakı kimi: `XAG_USD`, `XCU_USD`, `XAU_EUR` (qızıl) və `SPX500_USD`, `US30_USD` (Nasdaq). Ən çox 5 il tarix (2026-12-04-də 2 ildən artırıldı). Saxlanılır: M1 (əsas data) və OANDA-nın öz M5, M15, H1, H4, D, W şamları.
 2. **Resample:** gün 17:00 New York-da dəyişir (DST nəzərə alınır), H4 şamları 17, 21, 01, 05, 09, 13 NY-də açılır.
 3. **API:** şamlar (sola scroll üçün səhifələmə ilə) və indikator obyektləri.
 4. **Viewer:** yan-yana iki qrafik (əsas aktiv və partnyor), vaxt oxu və crosshair sinxrondur, vaxt zonası NY / Bakı / UTC arasında dəyişir.
@@ -105,7 +105,7 @@ npm start            # kök qovluqdan: API (http://127.0.0.1:8001) + qrafik (htt
 Sol dock-da **Data** səhifəsi var:
 
 1. **OANDA bağlantısı.** Token-i bir dəfə daxil et, demo və ya real hesabı seç. Token yalnız bu kompüterdə saxlanılır və geri göstərilmir.
-2. **Datanı yüklə.** Alətləri (qızıl və Nasdaq qrupları), TF-ləri və gün sayını seç, ya da hazır presetlərdən birini götür: **Sınaq** (3 gün, H1) və ya **Tam** (2 il, bütün TF-lər). Sonra "Yükləməyə başla".
+2. **Datanı yüklə.** Alətləri (qızıl və Nasdaq qrupları), TF-ləri və gün sayını seç, ya da hazır presetlərdən birini götür: **Sınaq** (3 gün, H1) və ya **Tam** (5 il, bütün TF-lər). Sonra "Yükləməyə başla".
 3. **İrəliləyiş.** Hər seriya üçün canlı göstərilir. "Dayandır" ilə saxlamaq olar, o ana qədər yüklənən qalır. Yükləmə yalnız çatışmayan hissəni çəkir.
 4. **Saxlanılan data cədvəli.** "Qrafikdə aç" düyməsi seçilmiş seriyanı qrafikdə açır.
 
@@ -153,7 +153,7 @@ py -3 -m pip install -r requirements.txt
 
 # 3) Data
 py -3 -m market.sync --tfs H1 --days 3      # sınaq
-py -3 -m market.sync                         # tam: 7 alət, M1 M5 M15 H1 H4 D W, 730 gün
+py -3 -m market.sync                         # tam: 7 alət, M1 M5 M15 H1 H4 D W, 1825 gün
 py -3 -m market.validate                     # resample vs OANDA-nın öz şamları
 
 # Testlər

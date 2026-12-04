@@ -10,7 +10,7 @@ import {ISyncForm} from './sync-form';
 
 const SYNC_TFS = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D', 'W'];   // what OANDA serves directly
 const DEFAULT_TFS = ['M1', 'M5', 'M15', 'H1', 'H4', 'D', 'W'];
-const MAX_DAYS = 730;
+const MAX_DAYS = 1825;   // 5 years, same limit as the backend
 const PER_REQUEST = 5000;
 const SECONDS_PER_REQUEST = 1.2;   // rough: one OANDA page with 5000 candles
 const TRADING_SHARE = 5 / 7;       // markets are closed at the weekend

@@ -90,7 +90,7 @@ export const ru: ITranslation = {
     data_token_saved: 'Токен сохранён',
     data_sync_title: 'Загрузить данные',
     data_preset_test: 'Тест · 3 дня, H1',
-    data_preset_full: 'Полная · 2 года, все ТФ',
+    data_preset_full: 'Полная · 5 лет, все ТФ',
     data_sync_instruments: 'Инструменты',
     data_group: '{{name}} и партнёры',
     data_select_all: 'Все',

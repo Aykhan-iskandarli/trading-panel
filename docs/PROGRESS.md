@@ -10,6 +10,7 @@ Mənbə həqiqəti: `last-version zen indicator.pine` (dəyişdirilmir). `zen ad
 | 2026-11-27 | Yeni layihə bu qovluqda qurulur. Jarvis kodu yalnız nümunədir, dəyişdirilmir və istifadə olunmur. |
 | 2026-11-27 | Əsas aktivlər: XAU_USD, NAS100_USD. Partnyorlar indikatora görə: XAG_USD, XCU_USD, XAU_EUR / SPX500_USD, US30_USD. |
 | 2026-11-27 | Tarix dərinliyi maksimum 2 il (730 gün). |
+| 2026-12-04 | Limit 5 ilə (1825 gün) qaldırıldı. Hələlik yalnız XAU_USD və NAS100_USD ilə davam edilir; partnyorlar indikator üçün yüklənir. OANDA 7 alətin hamısı üçün 2021-12-05-dən M1 verir (yoxlanılıb). |
 | 2026-11-27 | SSMT Micro 22.5 dəq rejimi indilik port olunmur, sonra əlavə ediləcək. |
 | 2026-11-27 | Data: yalnız mid qiymət. `price` sütunu bid/ask üçün hazırdır (TradingView bid göstərirsə). |
 
@@ -30,7 +31,7 @@ Alternativ: `MARKET_ENV_FILE=<mövcud .env faylının yolu>` (token kopyalanmas�
 ```
 py -3 -m unittest discover -s tests -v
 py -3 -m market.sync --tfs H1 --days 3          # sınaq
-py -3 -m market.sync                            # tam: 7 alət, M1 M5 M15 H1 H4 D W, 730 gün
+py -3 -m market.sync                            # tam: 7 alət, M1 M5 M15 H1 H4 D W, 1825 gün
 py -3 -m market.validate                        # M1-dən qurulan TF-lər vs OANDA-nın öz şamları
 ```
 

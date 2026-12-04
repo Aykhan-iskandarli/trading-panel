@@ -90,7 +90,7 @@ export const az: ITranslation = {
     data_token_saved: 'Token saxlanıldı',
     data_sync_title: 'Datanı yüklə',
     data_preset_test: 'Sınaq · 3 gün, H1',
-    data_preset_full: 'Tam · 2 il, bütün TF-lər',
+    data_preset_full: 'Tam · 5 il, bütün TF-lər',
     data_sync_instruments: 'Alətlər',
     data_group: '{{name}} və partnyorları',
     data_select_all: 'Hamısı',

@@ -15,6 +15,7 @@ import market.config as config
 from market.bars import Bar
 from market.jobs import JobManager
 from market.store import Store
+from market.sync import MAX_DAYS
 
 
 class FakeClient:
@@ -157,7 +158,7 @@ class MarketApiTests(unittest.TestCase):
         os.environ["OANDA_API_TOKEN"] = "t"
         bad = [{"instruments": ["FOO"], "tfs": ["H1"], "days": 3},
                {"instruments": ["XAU_USD"], "tfs": ["M3"], "days": 3},
-               {"instruments": ["XAU_USD"], "tfs": ["H1"], "days": 731}]
+               {"instruments": ["XAU_USD"], "tfs": ["H1"], "days": MAX_DAYS + 1}]
         self.assertEqual([self.client.post("/api/market/sync", json=b).status_code for b in bad], [400, 400, 422])
 
 
