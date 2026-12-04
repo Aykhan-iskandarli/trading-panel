@@ -22,6 +22,10 @@ export const useTokenCardStyles = createUseStyles({
         background: colors.bullSoft,
         color: colors.bull,
     },
+    offline: {
+        background: colors.surfaceHover,
+        color: colors.warning,
+    },
     missing: {
         background: colors.bearSoft,
         color: colors.bear,

@@ -11,14 +11,14 @@ import {IOandaEnvironment} from '../../data';
 import {useTokenCardStyles} from './token-card.style';
 import {ITokenCard} from './token-card';
 
-function TokenCardComponent({configured, environment, saving, onSave}: ITokenCard) {
+function TokenCardComponent({configured, unreachable, environment, saving, onSave}: ITokenCard) {
 
     const translate = useLocalization();
     const classes = useTokenCardStyles();
     const [editing, setEditing] = useState(false);
     const [token, setToken] = useState('');
     const [env, setEnv] = useState<IOandaEnvironment>(environment);
-    const showForm = !configured || editing;
+    const showForm = !unreachable && (!configured || editing);
 
     const envOptions = useMemo<IPillOption[]>(
         () => [
@@ -58,20 +58,27 @@ function TokenCardComponent({configured, environment, saving, onSave}: ITokenCar
         [onSave, token, env],
     );
 
-    const status = (
-        <span className={classNames(classes.status, configured ? classes.ok : classes.missing)}>
-            <span className={classes.dot}/>
-            {configured
-                ? translate('data_token_ok', {env: translate(environment === 'live' ? 'data_env_live' : 'data_env_practice')})
-                : translate('data_token_missing')}
-        </span>
-    );
+    const status = unreachable
+        ? (
+            <span className={classNames(classes.status, classes.offline)} role='status'>
+                <span className={classes.dot}/>
+                {translate('data_api_unreachable')}
+            </span>
+        )
+        : (
+            <span className={classNames(classes.status, configured ? classes.ok : classes.missing)}>
+                <span className={classes.dot}/>
+                {configured
+                    ? translate('data_token_ok', {env: translate(environment === 'live' ? 'data_env_live' : 'data_env_practice')})
+                    : translate('data_token_missing')}
+            </span>
+        );
 
     return (
         <GlassCardComponent
             title={translate('data_token_title')}
             icon={<PlugIcon size={16}/>}
-            extra={configured ? <Button size='small' onClick={handleEdit}>{translate('data_token_change')}</Button> : null}
+            extra={configured && !unreachable ? <Button size='small' onClick={handleEdit}>{translate('data_token_change')}</Button> : null}
         >
             {status}
             <AnimatePresence initial={false}>

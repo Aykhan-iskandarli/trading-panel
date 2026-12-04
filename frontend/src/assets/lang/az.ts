@@ -54,6 +54,7 @@ export const az: ITranslation = {
     data_subtitle: 'OANDA-dan şamları yüklə — qrafik və indikatorlar onlarla işləyir.',
     data_token_title: 'OANDA bağlantısı',
     data_token_ok: 'Token qurulub · {{env}}',
+    data_api_unreachable: 'Backend-ə qoşulmaq olmur — npm start işləyirmi? Hər 3 saniyədən bir yenidən yoxlanılır…',
     data_token_missing: 'Token yoxdur — yükləmə üçün lazımdır',
     data_token_label: 'API token',
     data_token_placeholder: 'OANDA → Manage API Access',

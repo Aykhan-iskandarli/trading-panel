@@ -54,6 +54,7 @@ export const ru: ITranslation = {
     data_subtitle: 'Загрузите свечи из OANDA — график и индикаторы работают с ними.',
     data_token_title: 'Подключение OANDA',
     data_token_ok: 'Токен задан · {{env}}',
+    data_api_unreachable: 'Нет связи с бэкендом — запущен ли npm start? Повтор каждые 3 секунды…',
     data_token_missing: 'Нет токена — нужен для загрузки',
     data_token_label: 'API токен',
     data_token_placeholder: 'OANDA → Manage API Access',

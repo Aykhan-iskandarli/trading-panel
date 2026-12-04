@@ -54,6 +54,7 @@ export const en: ITranslation = {
     data_subtitle: 'Load candles from OANDA — the chart and the indicators work on them.',
     data_token_title: 'OANDA connection',
     data_token_ok: 'Token set · {{env}}',
+    data_api_unreachable: 'Cannot reach the backend — is npm start running? Trying again every 3 seconds…',
     data_token_missing: 'No token — needed to load data',
     data_token_label: 'API token',
     data_token_placeholder: 'OANDA → Manage API Access',

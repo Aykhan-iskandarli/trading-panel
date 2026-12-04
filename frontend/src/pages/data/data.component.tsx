@@ -28,7 +28,7 @@ function DataComponent() {
     const queryClient = useQueryClient();
 
     const {data: catalog, isLoading: loadingCatalog} = useGetInstruments();
-    const {data: status} = useGetMarketStatus();
+    const {data: status, isError: statusFailed} = useGetMarketStatus();
     const {mutate: saveToken, isLoading: savingToken} = useSaveToken();
     const {mutate: startSync, isLoading: startingSync} = useStartSync();
     const {mutate: cancelSync, isLoading: cancelling} = useCancelSync();
@@ -142,6 +142,7 @@ function DataComponent() {
                 </header>
                 <TokenCardComponent
                     configured={status?.configured ?? false}
+                    unreachable={statusFailed && !status}
                     environment={status?.environment ?? 'practice'}
                     saving={savingToken}
                     onSave={handleSaveToken}

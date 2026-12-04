@@ -10,6 +10,8 @@ export const useGetInstruments = () => {
     return useQuery<InstrumentsModel, Error>(['instruments'], () => {
         return getInstruments();
     }, {
+        // The API may still be starting (npm start): try again every 3 s until it answers.
+        refetchInterval: (_data, query) => (query.state.status === 'error' ? 3000 : false),
         staleTime: 60_000,
         retry: false,
         retryOnMount: false,
