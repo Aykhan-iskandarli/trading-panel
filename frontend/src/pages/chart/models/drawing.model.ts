@@ -1,4 +1,4 @@
-import {IDrawing, IDrawingPoint, IDrawingStyle, IDrawingType, ILineStyle} from '../helpers/drawings/drawings';
+import {IDrawing, IDrawingOptions, IDrawingPoint, IDrawingStyle, IDrawingType, ILineStyle} from '../helpers/drawings/drawings';
 import {DEFAULT_STYLE, POINTS_NEEDED} from '../helpers/drawings/tools';
 
 const LINE_STYLES: ILineStyle[] = ['solid', 'dashed', 'dotted'];
@@ -11,6 +11,7 @@ export default class DrawingModel implements IDrawing {
     public style: IDrawingStyle = {...DEFAULT_STYLE.trendline};
     public text: string | null = null;
     public levels: number[] | null = null;
+    public options: IDrawingOptions | null = null;
     public locked: boolean = false;
     public hidden: boolean = false;
     public created: number = 0;
@@ -48,7 +49,10 @@ export default class DrawingModel implements IDrawing {
         };
     }
 
-    private _setRest({text, levels, locked, hidden, created}: any) {
+    private _setRest({text, levels, options, locked, hidden, created}: any) {
+        this.options = options && typeof options === 'object'
+            ? {timeLevels: options.timeLevels, background: options.background, angles: options.angles}
+            : null;
         this.text = text ?? null;
         this.levels = Array.isArray(levels) ? levels.filter((l: unknown) => typeof l === 'number') : null;
         this.locked = !!locked;
@@ -63,7 +67,7 @@ export default class DrawingModel implements IDrawing {
     }
 
     public toDrawing(): IDrawing {
-        const {id, instrument, type, points, style, text, levels, locked, hidden, created} = this;
-        return {id, instrument, type, points, style, text, levels, locked, hidden, created};
+        const {id, instrument, type, points, style, text, levels, options, locked, hidden, created} = this;
+        return {id, instrument, type, points, style, text, levels, options, locked, hidden, created};
     }
 }

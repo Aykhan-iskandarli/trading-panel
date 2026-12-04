@@ -5,14 +5,18 @@ import {motion} from 'framer-motion';
 import classNames from 'classnames';
 import useLocalization from 'assets/lang';
 import DrawingToolIcon from 'assets/images/icons/drawing-tool.icon';
-import {ILineStyle} from '../../helpers/drawings/drawings';
-import {DEFAULT_FIB_LEVELS, parseLevels, PRESET_COLORS, withAlpha} from '../../helpers/drawings/tools';
+import {IDrawing, IDrawingOptions, ILineStyle} from '../../helpers/drawings/drawings';
+import {DEFAULT_FIB_LEVELS, GANN_LEVELS, parseLevels, PRESET_COLORS, withAlpha} from '../../helpers/drawings/tools';
 import {useDrawingEditorStyles} from './drawing-editor.style';
 import {IDrawingEditor} from './drawing-editor';
 
 const WIDTHS = [1, 2, 3, 4];
 const LINES: ILineStyle[] = ['solid', 'dashed', 'dotted'];
 const LINE_BORDER: Record<ILineStyle, string> = {solid: 'solid', dashed: 'dashed', dotted: 'dotted'};
+const GANN_SWITCHES: (keyof IDrawingOptions)[] = ['timeLevels', 'background', 'angles'];
+const GANN_OLD_DEFAULT: IDrawingOptions = {timeLevels: true, background: true, angles: true};
+
+const levelsOf = (d: IDrawing): number[] => d.levels ?? (d.type === 'gann' ? GANN_LEVELS : DEFAULT_FIB_LEVELS);
 
 // Bar shown over the chart while a drawing is selected: colour, width, line style, text, levels, lock, remove.
 function DrawingEditorComponent({drawing, onChange, onRemove}: IDrawingEditor) {
@@ -20,11 +24,11 @@ function DrawingEditorComponent({drawing, onChange, onRemove}: IDrawingEditor) {
     const translate = useLocalization();
     const classes = useDrawingEditorStyles();
     const [text, setText] = useState(drawing.text ?? '');
-    const [levels, setLevels] = useState((drawing.levels ?? DEFAULT_FIB_LEVELS).join(', '));
+    const [levels, setLevels] = useState(levelsOf(drawing).join(', '));
 
     useEffect(() => {
         setText(drawing.text ?? '');
-        setLevels((drawing.levels ?? DEFAULT_FIB_LEVELS).join(', '));
+        setLevels(levelsOf(drawing).join(', '));
     }, [drawing.id]);   // eslint-disable-line react-hooks/exhaustive-deps
 
     const {style, type, locked} = drawing;
@@ -80,7 +84,7 @@ function DrawingEditorComponent({drawing, onChange, onRemove}: IDrawingEditor) {
                 onChange({...drawing, levels: parsed});
                 setLevels(parsed.join(', '));
             } else {
-                setLevels((drawing.levels ?? DEFAULT_FIB_LEVELS).join(', '));
+                setLevels(levelsOf(drawing).join(', '));
             }
         },
         [levels, drawing, onChange],
@@ -161,13 +165,34 @@ function DrawingEditorComponent({drawing, onChange, onRemove}: IDrawingEditor) {
                     </>
                 )
                 : null}
-            {type === 'fib'
+            {type === 'fib' || type === 'gann'
                 ? (
                     <>
-                        <Tooltip title={translate('draw_fib_levels_hint')}>
-                            <Input size='small' className={classes.input} value={levels} aria-label={translate('draw_fib_levels')}
+                        <Tooltip title={translate(type === 'gann' ? 'draw_gann_levels_hint' : 'draw_fib_levels_hint')}>
+                            <Input size='small' className={classes.input} value={levels}
+                                   aria-label={translate(type === 'gann' ? 'draw_gann_levels' : 'draw_fib_levels')}
                                    onChange={(e) => setLevels(e.target.value)} onBlur={commitLevels} onKeyDown={handleLevelsKey}/>
                         </Tooltip>
+                        <span className={classes.sep}/>
+                    </>
+                )
+                : null}
+            {type === 'gann'
+                ? (
+                    <>
+                        {GANN_SWITCHES.map((key) => {
+                            const on = !!(drawing.options ?? GANN_OLD_DEFAULT)[key];
+                            return (
+                                <button key={key} type='button' className={classNames(classes.icon, {[classes.iconActive]: on})}
+                                        aria-pressed={on}
+                                        onClick={() => onChange({
+                                            ...drawing,
+                                            options: {...(drawing.options ?? GANN_OLD_DEFAULT), [key]: !on},
+                                        })}>
+                                    {translate(`draw_gann_${key}`)}
+                                </button>
+                            );
+                        })}
                         <span className={classes.sep}/>
                     </>
                 )

@@ -31,10 +31,12 @@ function ChartSettingsComponent({open, appearance, onChange, onClose}: IChartSet
     const translate = useLocalization();
     const classes = useChartSettingsStyles();
     const [levels, setLevels] = useState(appearance.fibLevels.join(', '));
+    const [gannLevels, setGannLevels] = useState(appearance.gann.levels.join(', '));
 
     useEffect(() => {
         setLevels(appearance.fibLevels.join(', '));
-    }, [appearance.fibLevels, open]);
+        setGannLevels(appearance.gann.levels.join(', '));
+    }, [appearance.fibLevels, appearance.gann.levels, open]);
 
     const set = useCallback(
         (patch: Partial<typeof appearance>) => {
@@ -53,6 +55,18 @@ function ChartSettingsComponent({open, appearance, onChange, onClose}: IChartSet
             }
         },
         [levels, set, appearance.fibLevels],
+    );
+
+    const commitGannLevels = useCallback(
+        () => {
+            const parsed = parseLevels(gannLevels);
+            if (parsed) {
+                set({gann: {...appearance.gann, levels: parsed}});
+            } else {
+                setGannLevels(appearance.gann.levels.join(', '));
+            }
+        },
+        [gannLevels, set, appearance.gann],
     );
 
     return (
@@ -109,6 +123,21 @@ function ChartSettingsComponent({open, appearance, onChange, onClose}: IChartSet
                 <Input value={levels} onChange={(e: ChangeEvent<HTMLInputElement>) => setLevels(e.target.value)}
                        onBlur={commitLevels} onPressEnter={commitLevels} aria-label={translate('draw_fib_levels')}/>
                 <span className={classes.hint}>{translate('chart_fib_hint')}</span>
+            </section>
+            <section className={classes.section}>
+                <span className={classes.heading}>{translate('draw_gann')}</span>
+                <Input value={gannLevels} onChange={(e: ChangeEvent<HTMLInputElement>) => setGannLevels(e.target.value)}
+                       onBlur={commitGannLevels} onPressEnter={commitGannLevels} aria-label={translate('draw_gann_levels')}/>
+                <div className={classes.row}>
+                    {(['timeLevels', 'background', 'angles'] as const).map((key) => (
+                        <span key={key} className={classes.row}>
+                            <Switch size='small' checked={appearance.gann[key]}
+                                    onChange={(on) => set({gann: {...appearance.gann, [key]: on}})}/>
+                            <span className={classes.hint}>{translate(`draw_gann_${key}`)}</span>
+                        </span>
+                    ))}
+                </div>
+                <span className={classes.hint}>{translate('chart_gann_hint')}</span>
             </section>
         </Modal>
     );

@@ -183,4 +183,10 @@ export const az: ITranslation = {
     chart_candle_up: 'Yüksələn',
     chart_candle_down: 'Enən',
     chart_fib_hint: 'Yeni Fibonacci-lərin default səviyyələri, vergüllə. Hər Fib-in öz səviyyələrini seçəndə redaktorda dəyişmək olar.',
+    draw_gann_levels: 'Gann səviyyələri',
+    draw_gann_levels_hint: 'Vergüllə, məs. 0, 0.5, 1 — Enter ilə yadda saxla. 0 birinci nöqtədir, 1 ikinci.',
+    draw_gann_timeLevels: 'Vaxt səviyyələri',
+    draw_gann_background: 'Fon',
+    draw_gann_angles: 'Diaqonallar',
+    chart_gann_hint: 'Yeni Gann box-ların default-u. Default: yuxarı (0), orta (0.5), aşağı (1); vaxt xətləri, fon və diaqonallar bağlı.',
 };

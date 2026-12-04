@@ -183,4 +183,10 @@ export const ru: ITranslation = {
     chart_candle_up: 'Рост',
     chart_candle_down: 'Падение',
     chart_fib_hint: 'Уровни новых Фибоначчи по умолчанию, через запятую. Уровни каждого Фибо меняются в его редакторе.',
+    draw_gann_levels: 'Уровни Ганна',
+    draw_gann_levels_hint: 'Через запятую, напр. 0, 0.5, 1 — Enter сохраняет. 0 — первая точка, 1 — вторая.',
+    draw_gann_timeLevels: 'Уровни времени',
+    draw_gann_background: 'Фон',
+    draw_gann_angles: 'Углы',
+    chart_gann_hint: 'Настройки новых коробок Ганна. По умолчанию: верх (0), середина (0.5), низ (1); уровни времени, фон и углы выключены.',
 };

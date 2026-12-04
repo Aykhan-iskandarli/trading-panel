@@ -183,4 +183,10 @@ export const en: ITranslation = {
     chart_candle_up: 'Up',
     chart_candle_down: 'Down',
     chart_fib_hint: "Default levels of new Fibonacci drawings, comma separated. Each Fib's own levels can be changed in its editor.",
+    draw_gann_levels: 'Gann levels',
+    draw_gann_levels_hint: 'Comma separated, e.g. 0, 0.5, 1 — Enter saves. 0 is the first point, 1 the second.',
+    draw_gann_timeLevels: 'Time levels',
+    draw_gann_background: 'Background',
+    draw_gann_angles: 'Angles',
+    chart_gann_hint: 'Defaults of new Gann boxes. Default: top (0), middle (0.5), bottom (1); time levels, background and angles off.',
 };

@@ -41,6 +41,11 @@ class DrawingsApiTests(unittest.TestCase):
         got = self.list()
         self.assertEqual([d["id"] for d in got], ["abc123", "fib999"])
         self.assertEqual(got[1]["levels"], [0, 0.5, 1])
+        self.client.put("/api/drawings/gann01", json=drawing("gann01", type="gann", levels=[0, 0.5, 1],
+                                                             options={"timeLevels": False, "background": False}))
+        gann = [d for d in self.list() if d["id"] == "gann01"][0]
+        self.assertEqual(gann["options"], {"timeLevels": False, "background": False})
+        self.client.delete("/api/drawings/gann01")
 
         self.client.put("/api/drawings/abc123", json=drawing(style={"color": "#ff0000", "width": 3, "line": "dashed"}))
         self.assertEqual(self.list()[0]["style"]["color"], "#ff0000")

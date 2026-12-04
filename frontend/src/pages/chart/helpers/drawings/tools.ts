@@ -1,5 +1,5 @@
 import colors from 'assets/styles/abstracts/color';
-import {IDrawing, IDrawingPoint, IDrawingStyle, IDrawingType} from './drawings';
+import {IDrawing, IDrawingDefaults, IDrawingPoint, IDrawingStyle, IDrawingType} from './drawings';
 
 // Clicks needed to place a drawing (long / short: one click, the rest gets default sizes).
 export const POINTS_NEEDED: Record<IDrawingType, number> = {
@@ -9,7 +9,10 @@ export const POINTS_NEEDED: Record<IDrawingType, number> = {
 
 // TradingView's default Fibonacci retracement levels.
 export const DEFAULT_FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+// TradingView's full Gann box levels (old drawings without their own levels use these).
 export const GANN_LEVELS = [0, 0.25, 0.382, 0.5, 0.618, 0.75, 1];
+// New Gann boxes: the user's own setup — top, middle (0.5), bottom; no time levels, fill or angles.
+export const DEFAULT_GANN = {levels: [0, 0.5, 1], timeLevels: false, background: false, angles: false};
 // One colour per level, the order TradingView uses.
 export const LEVEL_COLORS = ['#787b86', '#f23645', '#ff9800', '#4caf50', '#089981', '#00bcd4', '#787b86',
     '#2962ff', '#f23645', '#9c27b0', '#e91e63'];
@@ -35,14 +38,17 @@ export const DEFAULT_STYLE: Record<IDrawingType, IDrawingStyle> = {
 export const newDrawingId = (): string => `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 export const createDrawing = (type: IDrawingType, instrument: string, points: IDrawingPoint[],
-                              fibLevels: number[]): IDrawing => ({
+                              defaults: IDrawingDefaults): IDrawing => ({
     id: newDrawingId(),
     instrument,
     type,
     points,
     style: {...DEFAULT_STYLE[type]},
     text: type === 'text' ? '' : null,
-    levels: type === 'fib' ? [...fibLevels] : null,
+    levels: type === 'fib' ? [...defaults.fibLevels] : type === 'gann' ? [...defaults.gann.levels] : null,
+    options: type === 'gann'
+        ? {timeLevels: defaults.gann.timeLevels, background: defaults.gann.background, angles: defaults.gann.angles}
+        : null,
     locked: false,
     hidden: false,
     created: Math.floor(Date.now() / 1000),

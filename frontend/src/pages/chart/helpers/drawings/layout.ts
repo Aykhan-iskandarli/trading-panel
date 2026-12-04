@@ -122,41 +122,51 @@ export const layoutDrawing = (d: IDrawing, m: ChartMapper, labels: ILayoutLabels
                 break;
             }
             const [a, b] = P;
-            const xs = GANN_LEVELS.map((l) => a.x + (b.x - a.x) * l);
-            const ys = GANN_LEVELS.map((l) => a.y + (b.y - a.y) * l);
+            // Levels run from the first point (0) to the second (1), like TradingView.
+            const levels = d.levels?.length ? d.levels : GANN_LEVELS;
+            const opts = d.options ?? {timeLevels: true, background: true, angles: true};
+            const xs = levels.map((l) => a.x + (b.x - a.x) * l);
+            const ys = levels.map((l) => a.y + (b.y - a.y) * l);
             const left = Math.min(a.x, b.x);
             const top = Math.min(a.y, b.y);
             const w = Math.abs(b.x - a.x);
             const h = Math.abs(b.y - a.y);
-            for (let i = 1; i < ys.length; i += 1) {
-                shapes.push({kind: 'rect', x: left, y: Math.min(ys[i - 1], ys[i]), w, h: Math.abs(ys[i] - ys[i - 1]),
-                    fill: withAlpha(GANN_COLORS[i], 0.07), stroke: null, width: 1, line: 'solid'});
+            const order = [...levels.keys()];
+            if (opts.background) {
+                const byY = [...order].sort((i, j) => ys[i] - ys[j]);
+                for (let k = 1; k < byY.length; k += 1) {
+                    const c = GANN_COLORS[k % GANN_COLORS.length];
+                    shapes.push({kind: 'rect', x: left, y: ys[byY[k - 1]], w, h: ys[byY[k]] - ys[byY[k - 1]],
+                        fill: withAlpha(c, 0.08), stroke: null, width: 1, line: 'solid'});
+                }
             }
             // Level labels only where they do not run into the previous one (small boxes).
-            let lastX = -Infinity;
             let lastY = -Infinity;
-            [...GANN_LEVELS.keys()].sort((i, j) => xs[i] - xs[j]).forEach((i) => {
-                if (xs[i] - lastX >= 30) {
-                    lastX = xs[i];
-                    shapes.push({kind: 'text', x: xs[i], y: top - 4, text: String(GANN_LEVELS[i]), color: GANN_COLORS[i],
-                        align: 'center', baseline: 'bottom', size: 10});
-                }
-            });
-            [...GANN_LEVELS.keys()].sort((i, j) => ys[i] - ys[j]).forEach((i) => {
+            [...order].sort((i, j) => ys[i] - ys[j]).forEach((i) => {
+                seg({x: a.x, y: ys[i]}, {x: b.x, y: ys[i]}, color, width, line);
                 if (ys[i] - lastY >= 13) {
                     lastY = ys[i];
-                    shapes.push({kind: 'text', x: left - 4, y: ys[i], text: String(GANN_LEVELS[i]), color: GANN_COLORS[i],
-                        align: 'right', baseline: 'middle', size: 10});
+                    shapes.push({kind: 'text', x: left - 6, y: ys[i], text: String(levels[i]), color,
+                        align: 'right', baseline: 'middle', size: 11});
                 }
             });
-            GANN_LEVELS.forEach((_level, i) => {
-                const c = GANN_COLORS[i];
-                seg({x: xs[i], y: a.y}, {x: xs[i], y: b.y}, c, 1, 'solid', false);
-                seg({x: a.x, y: ys[i]}, {x: b.x, y: ys[i]}, c, 1, 'solid', false);
-            });
-            seg(a, b, withAlpha(color, 0.55), 1, 'dashed', false);
-            seg({x: a.x, y: b.y}, {x: b.x, y: a.y}, withAlpha(color, 0.55), 1, 'dashed', false);
-            shapes.push({kind: 'rect', x: left, y: top, w, h, fill: null, stroke: color, width, line, hit: 'inside'});
+            if (opts.timeLevels) {
+                let lastX = -Infinity;
+                [...order].sort((i, j) => xs[i] - xs[j]).forEach((i) => {
+                    seg({x: xs[i], y: a.y}, {x: xs[i], y: b.y}, color, width, line);
+                    if (xs[i] - lastX >= 30) {
+                        lastX = xs[i];
+                        shapes.push({kind: 'text', x: xs[i], y: top - 4, text: String(levels[i]), color,
+                            align: 'center', baseline: 'bottom', size: 11});
+                    }
+                });
+            }
+            if (opts.angles) {
+                seg(a, b, withAlpha(color, 0.6), 1, 'dashed', false);
+                seg({x: a.x, y: b.y}, {x: b.x, y: a.y}, withAlpha(color, 0.6), 1, 'dashed', false);
+            }
+            // grab anywhere inside the box
+            shapes.push({kind: 'rect', x: left, y: top, w, h, fill: null, stroke: null, width, line, hit: 'inside'});
             handles = [a, b, {x: a.x, y: b.y}, {x: b.x, y: a.y}];
             break;
         }

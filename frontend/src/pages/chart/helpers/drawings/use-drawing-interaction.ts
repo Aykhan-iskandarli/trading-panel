@@ -1,6 +1,6 @@
 import {RefObject, useCallback, useEffect, useRef, useState} from 'react';
 import {IChartApi} from 'lightweight-charts';
-import {IDrawing, IDrawingPoint, IDrawingTool, IDrawingType} from './drawings';
+import {IDrawing, IDrawingDefaults, IDrawingPoint, IDrawingTool, IDrawingType} from './drawings';
 import {DrawingsPrimitive} from './drawings-primitive';
 import {ChartMapper} from './mapper';
 import {moveBody, moveHandle, positionPoints} from './layout';
@@ -36,7 +36,7 @@ interface IOptions {
     tool: IDrawingTool;
     magnet: boolean;
     hideAll: boolean;
-    fibLevels: number[];
+    defaults: IDrawingDefaults;
     drawings: IDrawing[];
     upsert: (drawing: IDrawing) => void;
     remove: (id: string) => void;
@@ -66,7 +66,7 @@ export const useDrawingInteraction = (o: IOptions) => {
     selectedRef.current = selectedId;
 
     const repaint = useCallback(() => {
-        const {primitiveRef, drawings, hideAll, instrument, fibLevels} = optsRef.current;
+        const {primitiveRef, drawings, hideAll, instrument, defaults} = optsRef.current;
         const primitive = primitiveRef.current;
         if (!primitive) {
             return;
@@ -78,7 +78,7 @@ export const useDrawingInteraction = (o: IOptions) => {
         if (draft) {
             const points = draft.cursor ? [...draft.points, draft.cursor] : draft.points;
             if (points.length >= 2) {
-                preview = {...createDrawing(draft.type, instrument, points, fibLevels), id: 'preview'};
+                preview = {...createDrawing(draft.type, instrument, points, defaults), id: 'preview'};
             }
         }
         primitive.set(list, preview, selectedRef.current, hideAll);
@@ -105,7 +105,7 @@ export const useDrawingInteraction = (o: IOptions) => {
     }, [o.drawings, selectedId]);
 
     const finish = useCallback((draft: IDraft) => {
-        const {instrument, fibLevels, mapperRef, upsert, onToolDone} = optsRef.current;
+        const {instrument, defaults, mapperRef, upsert, onToolDone} = optsRef.current;
         const mapper = mapperRef.current;
         let points = draft.points;
         if ((draft.type === 'long' || draft.type === 'short') && mapper) {
@@ -115,7 +115,7 @@ export const useDrawingInteraction = (o: IOptions) => {
         if (!points.length) {
             return;
         }
-        const drawing = createDrawing(draft.type, instrument, points, fibLevels);
+        const drawing = createDrawing(draft.type, instrument, points, defaults);
         upsert(drawing);
         setSelectedId(drawing.id);
         onToolDone();

@@ -62,4 +62,5 @@ export const DEFAULT_APPEARANCE: IChartAppearance = {
     upColor: colors.bull,
     downColor: colors.bear,
     fibLevels: [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1],
+    gann: {levels: [0, 0.5, 1], timeLevels: false, background: false, angles: false},
 };

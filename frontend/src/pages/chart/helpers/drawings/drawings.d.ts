@@ -7,6 +7,26 @@ export type IDrawingTool = 'cursor' | IDrawingType;
 
 export type ILineStyle = 'solid' | 'dashed' | 'dotted';
 
+// Gann box display switches (TradingView's "Levels" / "Background" / "Angles" settings).
+export interface IDrawingOptions {
+    timeLevels?: boolean;      // vertical (time) levels
+    background?: boolean;      // filled bands between levels
+    angles?: boolean;          // corner-to-corner diagonals
+}
+
+export interface IGannDefaults {
+    levels: number[];
+    timeLevels: boolean;
+    background: boolean;
+    angles: boolean;
+}
+
+// What a new drawing starts with (from the chart settings).
+export interface IDrawingDefaults {
+    fibLevels: number[];
+    gann: IGannDefaults;
+}
+
 export interface IDrawingPoint {
     time: number;      // real UTC epoch seconds (not the zone-shifted chart time)
     price: number;
@@ -26,7 +46,8 @@ export interface IDrawing {
     points: IDrawingPoint[];
     style: IDrawingStyle;
     text: string | null;
-    levels: number[] | null;    // Fibonacci levels of this drawing
+    levels: number[] | null;    // Fibonacci / Gann levels of this drawing
+    options: IDrawingOptions | null;
     locked: boolean;
     hidden: boolean;
     created: number;
@@ -61,4 +82,5 @@ export interface IChartAppearance {
     upColor: string;
     downColor: string;
     fibLevels: number[];
+    gann: IGannDefaults;
 }

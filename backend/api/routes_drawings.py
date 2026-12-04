@@ -38,7 +38,8 @@ class DrawingIO(BaseModel):
     points: list[PointIO] = Field(min_length=1, max_length=8)
     style: StyleIO
     text: str | None = Field(default=None, max_length=500)
-    levels: list[float] | None = Field(default=None, max_length=24)   # Fibonacci levels of this drawing
+    levels: list[float] | None = Field(default=None, max_length=24)   # Fibonacci / Gann levels of this drawing
+    options: dict[str, bool] | None = Field(default=None, max_length=16)   # e.g. Gann: timeLevels, background, angles
     locked: bool = False
     hidden: bool = False
     created: float = 0

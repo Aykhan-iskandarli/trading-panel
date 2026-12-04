@@ -203,7 +203,7 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
         tool: draw.tool,
         magnet: draw.magnet,
         hideAll: draw.hideAll,
-        fibLevels: appearance.fibLevels,
+        defaults: appearance,
         drawings: draw.drawings,
         upsert: draw.upsert,
         remove: draw.remove,

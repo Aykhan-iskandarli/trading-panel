@@ -118,7 +118,8 @@ Qrafikin solunda TradingView tipli alət paneli:
 - **Xətlər qrupu** (▸ işarəsi menyunu açır): trend xətti, şüa, uzadılmış xətt, horizontal xətt, horizontal şüa, vertikal xətt.
 - **Fibonacci retracement:** səviyyələr redaktorda hər Fib üçün ayrıca dəyişir, yenilərin default-u ayarlardadır.
 - **Long / Short pozisiya:** bir kliklə qoyulur (2R). Entry, stop, hədəf və eni dartılır. Hədəf/stop faizi və RR göstərilir.
-- **Gann box**, **düzbucaqlı**, **Elliott korreksiya dalğası (A-B-C)**, **mətn**.
+- **Gann box:** default olaraq yuxarı (0), orta (0.5) və aşağı (1) xətt. Səviyyələr, vaxt xətləri, fon və diaqonallar redaktorda hər Gann üçün ayrıca, yenilərin default-u isə ayarlarda dəyişir.
+- **Düzbucaqlı**, **Elliott korreksiya dalğası (A-B-C)**, **mətn**.
 - **Maqnit:** nöqtələr şamın O/H/L/C-sinə yapışır. Həmçinin gizlət/göstər, geri al, hamısını sil.
 - **Seçilmiş obyekt üçün redaktor:** rəng, qalınlıq, xətt stili, mətn, Fib səviyyələri, kilid, sil.
 - **Klavişlər:**
