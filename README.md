@@ -86,8 +86,22 @@ docs/PROGRESS.md
 
 **Tələblər:** Python 3.12, Node.js 20.19 və ya daha yeni.
 
+### Hər şey bir əmrlə
+
 ```bash
-# 1) Backend paketləri
+npm start            # kök qovluqdan: API (http://127.0.0.1:8001) + qrafik (http://127.0.0.1:3100)
+```
+
+- Loqlar tək terminalda, `[api]` və `[web]` prefiksləri ilə görünür.
+- `Ctrl+C` hər ikisini dayandırır. Biri yıxılsa, o biri də dayanır.
+- `frontend/node_modules` yoxdursa, ilk dəfə avtomatik `npm install` edilir.
+- **Ayrıca işə salmaq:** `npm run api` (yalnız backend), `npm run web` (yalnız qrafik).
+- **Portlar və Python:** `API_PORT`, `WEB_PORT`, `PYTHON` dəyişənləri ilə dəyişdirilir (default: `py -3` Windows-da).
+
+### İlk quraşdırma və data
+
+```bash
+# 1) Backend paketləri (bir dəfə)
 cd backend
 py -3 -m pip install -r requirements.txt
 
@@ -101,17 +115,9 @@ py -3 -m market.sync --tfs H1 --days 3      # sınaq
 py -3 -m market.sync                         # tam: 7 alət, M1 M5 M15 H1 H4 D W, 730 gün
 py -3 -m market.validate                     # resample vs OANDA-nın öz şamları
 
-# 4) API
-py -3 -m uvicorn api.main:app --reload --port 8001
-
-# 5) Frontend (ayrı terminalda)
-cd frontend
-npm install
-npm run dev                                  # http://localhost:3100 (/api → 8001 proxy)
-
 # Testlər
-cd backend && py -3 -m unittest discover -s tests -v
-cd frontend && npx tsc -b && npm run build
+npm test                                     # backend unittest-ləri
+npm run build                                # frontend type-check + build
 ```
 
 ---

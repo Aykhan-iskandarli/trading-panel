@@ -1,0 +1,18 @@
+{
+  "name": "trading-panel",
+  "private": true,
+  "version": "0.1.0",
+  "description": "npm start (or npm run dev) from this folder starts the API (FastAPI, :8001) and the chart (Vite, :3100) together.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "start": "node scripts/dev.mjs",
+    "dev": "node scripts/dev.mjs",
+    "api": "node scripts/dev.mjs api",
+    "web": "node scripts/dev.mjs web",
+    "test": "cd backend && py -3 -m unittest discover -s tests",
+    "build": "npm run build --prefix frontend"
+  }
+}

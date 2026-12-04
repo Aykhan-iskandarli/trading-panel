@@ -15,9 +15,10 @@ export default defineConfig({
     },
     server: {
         port: 3100,
-        // The FastAPI backend (backend/: uvicorn api.main:app --port 8001); same origin, no CORS needed.
+        // The FastAPI backend (npm start from the repo root, or uvicorn api.main:app --port 8001);
+        // same origin, no CORS needed. API_PORT follows scripts/dev.mjs.
         proxy: {
-            '/api': 'http://127.0.0.1:8001',
+            '/api': `http://127.0.0.1:${process.env.API_PORT ?? '8001'}`,
         },
     },
 });
