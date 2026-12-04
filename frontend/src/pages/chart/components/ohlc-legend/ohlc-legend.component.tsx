@@ -32,7 +32,7 @@ function OhlcLegendComponent({bar, previousClose, precision, timeZone, notes = [
             </span>
             <span className={classes.item}><span className={classes.key}>V</span>{formatVolume(bar.volume)}</span>
             {!bar.complete ? <span className={classes.forming}>{translate('forming_bar')}</span> : null}
-            {notes.map((note) => <span key={note} className={classes.note}>{note}</span>)}
+            {notes.map((note, i) => <span key={i} className={classes.note}>{note}</span>)}
         </div>
     );
 }

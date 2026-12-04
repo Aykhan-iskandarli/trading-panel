@@ -5,12 +5,32 @@ import {ITimeZone} from 'store/store';
 import IndicatorObjectModel from '../models/indicator-object.model';
 import {IOverlayBox, IOverlaySegment} from './boxes-primitive';
 
+export interface IOverlayNote {
+    side: 'bull' | 'bear';          // bear: the marker is above the bar, bull: below
+    text: string;
+}
+
 export interface IOverlayShapes {
     markers: SeriesMarker<Time>[];
     boxes: IOverlayBox[];
     segments: IOverlaySegment[];
-    notes: Map<number, string[]>;   // real bar time -> tooltips (shown in the legend)
+    notes: Map<number, IOverlayNote[]>;   // real bar time -> tooltips of that bar's markers
 }
+
+// "1H SD - Silver" + "1H SD - Copper" -> "1H SD - Silver+Copper" (names in first-seen order).
+const SD_DASH = ' — ';
+const mergeSdTooltips = (tooltips: string[]): string => {
+    const [head] = tooltips[0].split(SD_DASH);
+    const names: string[] = [];
+    for (const t of tooltips) {
+        for (const name of (t.split(SD_DASH)[1] ?? '').split('+')) {
+            if (name && !names.includes(name)) {
+                names.push(name);
+            }
+        }
+    }
+    return names.length ? `${head}${SD_DASH}${names.join('+')}` : head;
+};
 
 const Q_FILL: Record<string, string> = {
     Q1: colors.ssmtQ1, Q2: colors.ssmtQ2, Q3: colors.ssmtQ3, Q4: colors.ssmtQ4,
@@ -26,22 +46,45 @@ export const buildOverlays = (objects: IndicatorObjectModel[], timeZone: ITimeZo
     const markers: SeriesMarker<Time>[] = [];
     const boxes: IOverlayBox[] = [];
     const segments: IOverlaySegment[] = [];
-    const notes = new Map<number, string[]>();
+    const notes = new Map<number, IOverlayNote[]>();
     const ct = (t: number) => toChartTime(t, timeZone);
-    const note = (time: number | null, text: string | null) => {
-        if (time !== null && text) {
-            notes.set(time, [...(notes.get(time) ?? []), text]);
+    const note = (time: number | null, side: string | null, text: string | null) => {
+        if (time === null || !text) {
+            return;
+        }
+        const list = notes.get(time) ?? [];
+        const s = side === 'bear' ? 'bear' : 'bull';
+        if (!list.some((n) => n.side === s && n.text === text)) {
+            notes.set(time, [...list, {side: s, text}]);
         }
     };
 
+    // SD: one dot per chart bar and side, like TradingView. Several HTF candles can land on the
+    // same bar (an HTF below the chart's timeframe): their partners are joined with "+".
+    const sdGroups = new Map<string, IndicatorObjectModel[]>();
+    for (const o of objects) {
+        if (o.module === 'sd' && o.anchorTime !== null) {
+            const key = `${o.anchorTime}|${o.side}`;
+            sdGroups.set(key, [...(sdGroups.get(key) ?? []), o]);
+        }
+    }
+    for (const group of sdGroups.values()) {
+        const {anchorTime, side} = group[0];
+        const bear = side === 'bear';
+        markers.push({
+            time: ct(anchorTime as number), position: bear ? 'aboveBar' : 'belowBar', shape: 'circle',
+            color: bear ? colors.sdBear : colors.sdBull, size: 0.8,
+        });
+        const tooltips = group.map((o) => o.tooltip).filter(Boolean) as string[];
+        if (tooltips.length) {
+            note(anchorTime, side, mergeSdTooltips(tooltips));
+        }
+    }
+
     for (const o of objects) {
         const bear = o.side === 'bear';
-        if (o.module === 'sd' && o.anchorTime !== null) {
-            markers.push({
-                time: ct(o.anchorTime), position: bear ? 'aboveBar' : 'belowBar', shape: 'circle',
-                color: bear ? colors.sdBear : colors.sdBull, size: 0.8,
-            });
-            note(o.anchorTime, o.tooltip);
+        if (o.module === 'sd') {
+            continue;
         } else if (o.module === 'smt_fill' && o.type === 'box') {
             if (o.timeStart !== null && o.timeEnd !== null && o.priceTop !== null && o.priceBottom !== null) {
                 boxes.push({
@@ -70,7 +113,7 @@ export const buildOverlays = (objects: IndicatorObjectModel[], timeZone: ITimeZo
                 segments.push({from: ct(o.timeStart), to: ct(o.timeEnd), y1: o.price, y2: o.price,
                     color: fade(color, 0.6), dashed: true});
             }
-            note(o.anchorTime, o.tooltip);
+            note(o.anchorTime, o.side, o.tooltip);
         } else if (o.module === 'smt_swing') {
             const color = bear ? colors.smtSwingBear : colors.smtSwingBull;
             if (o.type === 'line' && o.timeStart !== null && o.timeEnd !== null && o.price !== null
@@ -82,14 +125,14 @@ export const buildOverlays = (objects: IndicatorObjectModel[], timeZone: ITimeZo
                         time: ct(o.anchorTime), position: bear ? 'aboveBar' : 'belowBar',
                         shape: bear ? 'arrowDown' : 'arrowUp', color, size: 0.6,
                     });
-                    note(o.anchorTime, o.tooltip);
+                    note(o.anchorTime, o.side, o.tooltip);
                 }
             } else if (o.type === 'marker' && o.anchorTime !== null) {
                 markers.push({
                     time: ct(o.anchorTime), position: bear ? 'aboveBar' : 'belowBar',
                     shape: bear ? 'arrowDown' : 'arrowUp', color, size: 0.7, text: o.text ?? undefined,
                 });
-                note(o.anchorTime, o.text && o.tooltip ? `SMT ${o.text}: ${o.tooltip.replace(/\n/g, ' · ')}` : o.tooltip);
+                note(o.anchorTime, o.side, o.text && o.tooltip ? `SMT ${o.text}: ${o.tooltip.replace(/\n/g, ' · ')}` : o.tooltip);
             }
         }
     }

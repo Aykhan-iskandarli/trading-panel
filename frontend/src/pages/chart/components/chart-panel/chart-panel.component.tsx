@@ -37,7 +37,7 @@ import {useDrawingInteraction} from '../../helpers/drawings/use-drawing-interact
 import {luminance} from '../../helpers/drawings/tools';
 import DrawingEditorComponent from '../drawing-editor/drawing-editor.component';
 import {BoxesPrimitive} from '../../helpers/boxes-primitive';
-import {buildOverlays} from '../../helpers/overlays';
+import {buildOverlays, IOverlayNote} from '../../helpers/overlays';
 import {IBar, IGetIndicatorsParams, ILiveState} from '../../chart';
 import OhlcLegendComponent from '../ohlc-legend/ohlc-legend.component';
 import PanelStateComponent from '../panel-state/panel-state.component';
@@ -48,6 +48,14 @@ import {IChartPanel} from './chart-panel';
 const LIVE_KEEP = 3000;
 // Legend / header refresh while ticks arrive (the candle itself updates on every tick).
 const LIVE_RENDER_MS = 200;
+
+// Tooltip of an indicator marker, shown while the pointer is on it (as on TradingView).
+interface ITip {
+    x: number;
+    y: number;
+    below: boolean;
+    lines: string[];
+}
 
 interface IShown {
     key: string;
@@ -76,6 +84,8 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
     const shownBarsRef = useRef<IBar[]>([]);
     const loadMoreRef = useRef<() => void>(() => undefined);
     const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+    const notesRef = useRef<Map<number, IOverlayNote[]>>(new Map());
+    const [tip, setTip] = useState<ITip | null>(null);
     // Same bars as shownBarsRef, as state so the legend re-renders when they change.
     const [shownBars, setShownBars] = useState<IBar[]>([]);
     // Which instrument|tf shownBars belong to: right after a switch they are still the old ones.
@@ -132,7 +142,29 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
         };
         const handleMove = (param: MouseEventParams) => {
             const time = param.time as number | undefined;
-            setHoverIndex(time === undefined ? null : indexAtOrBefore(chartTimesRef.current, time));
+            const index = time === undefined ? null : indexAtOrBefore(chartTimesRef.current, time);
+            setHoverIndex(index);
+            // Marker tooltip: only when the pointer is on the marker above the high / below the low.
+            let next: ITip | null = null;
+            const bar = index !== null && index >= 0 ? shownBarsRef.current[index] : undefined;
+            const list = bar ? notesRef.current.get(bar.time) : undefined;
+            const point = param.point;
+            if (bar && list?.length && point && time !== undefined && chartTimesRef.current[index as number] === time) {
+                const x = chart.timeScale().timeToCoordinate(time as Time);
+                const yHigh = series.priceToCoordinate(bar.high);
+                const yLow = series.priceToCoordinate(bar.low);
+                const bears = list.filter((n) => n.side === 'bear').map((n) => n.text);
+                const bulls = list.filter((n) => n.side === 'bull').map((n) => n.text);
+                if (x !== null && Math.abs(point.x - x) <= 10) {
+                    if (bears.length && yHigh !== null && point.y <= yHigh + 4 && point.y >= yHigh - 36) {
+                        next = {x, y: yHigh - 24, below: false, lines: bears};
+                    } else if (bulls.length && yLow !== null && point.y >= yLow - 4 && point.y <= yLow + 36) {
+                        next = {x, y: yLow + 24, below: true, lines: bulls};
+                    }
+                }
+            }
+            setTip((prev) => (prev === next || (prev && next && prev.x === next.x && prev.y === next.y
+                && prev.lines.join('|') === next.lines.join('|')) ? prev : next));
         };
         chart.timeScale().subscribeVisibleLogicalRangeChange(handleRange);
         chart.subscribeCrosshairMove(handleMove);
@@ -393,6 +425,7 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
 
     // Everything the ported modules draw, in chart (zone-shifted) time.
     const shapes = useMemo(() => buildOverlays(overlays, timeZone), [overlays, timeZone]);
+    notesRef.current = shapes.notes;
     useEffect(() => {
         markersRef.current?.setMarkers(shapes.markers);
         boxesRef.current?.setShapes(shapes.boxes, shapes.segments, chartTimesRef.current, TF_SECONDS[tf] ?? 60);
@@ -403,7 +436,6 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
     const legendIndex = hoverIndex !== null && hoverIndex >= 0 && hoverIndex < shown.length ? hoverIndex : shown.length - 1;
     const legendBar = shown[legendIndex] ?? null;
     const legendPrev = shown[legendIndex - 1]?.close ?? null;
-    const legendNotes = legendBar ? shapes.notes.get(legendBar.time) ?? [] : [];
 
     const lastBar = shown.length ? shown[shown.length - 1] : null;
     const prevClose = shown.length > 1 ? shown[shown.length - 2].close : null;
@@ -466,9 +498,23 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
                     : null}
             </header>
             <div className={classes.body}>
-                <OhlcLegendComponent bar={legendBar} previousClose={legendPrev} precision={precision} timeZone={timeZone}
-                                     notes={legendNotes}/>
+                <OhlcLegendComponent bar={legendBar} previousClose={legendPrev} precision={precision} timeZone={timeZone}/>
                 <div ref={containerRef} className={classes.canvas}/>
+                {tip
+                    ? (
+                        <div
+                            className={classes.tip}
+                            role='tooltip'
+                            style={{
+                                left: tip.x,
+                                top: (containerRef.current?.offsetTop ?? 0) + tip.y,
+                                transform: tip.below ? 'translate(-50%, 6px)' : 'translate(-50%, calc(-100% - 6px))',
+                            }}
+                        >
+                            {tip.lines.map((line, i) => <div key={i}>{line}</div>)}
+                        </div>
+                    )
+                    : null}
                 <AnimatePresence>
                     {selectedDrawing && !draw.hideAll
                         ? <DrawingEditorComponent key={selectedDrawing.id} drawing={selectedDrawing}
