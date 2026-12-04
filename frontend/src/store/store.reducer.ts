@@ -1,5 +1,7 @@
 import {AnyAction, createSlice, PayloadAction} from '@reduxjs/toolkit';
 import {ILang} from 'assets/lang/lang';
+import {IChartAppearance} from 'pages/chart/helpers/drawings/drawings';
+import {DEFAULT_APPEARANCE} from 'core/configs/chart.config';
 import {IIndicatorModuleKey, IState, ITimeZone} from './store';
 
 const initialState: IState = {
@@ -13,6 +15,8 @@ const initialState: IState = {
     sdTf: 'H4',               // Pine: "HTF Timeframe" default 4H
     ssmtMode: '90m',          // Pine: "Cycle növü" default "90 Dəqiqə"
     partnersOff: [],          // Pine: all partners on
+    magnet: true,
+    appearance: DEFAULT_APPEARANCE,
 };
 
 export const rootSlice = createSlice({
@@ -47,6 +51,12 @@ export const rootSlice = createSlice({
         setSsmtMode: (state: IState, action: PayloadAction<string>) => {
             state.ssmtMode = action.payload;
         },
+        setMagnet: (state: IState, action: PayloadAction<boolean>) => {
+            state.magnet = action.payload;
+        },
+        setAppearance: (state: IState, action: PayloadAction<IChartAppearance>) => {
+            state.appearance = action.payload;
+        },
         togglePartnerOff: (state: IState, action: PayloadAction<string>) => {
             const off = state.partnersOff.includes(action.payload);
             state.partnersOff = off
@@ -63,6 +73,8 @@ export const rootSlice = createSlice({
                 state.sdTf = saved.sdTf ?? initialState.sdTf;
                 state.partnersOff = saved.partnersOff ?? [];
                 state.ssmtMode = saved.ssmtMode ?? initialState.ssmtMode;
+                state.magnet = saved.magnet ?? initialState.magnet;
+                state.appearance = {...DEFAULT_APPEARANCE, ...(saved.appearance ?? {})};
             }
         });
     },
@@ -70,6 +82,6 @@ export const rootSlice = createSlice({
 
 export const {
     setLang, setTimeZone, setInstrument, setTimeframe, setPartner, setSyncCharts, toggleModule, setSdTf,
-    setSsmtMode, togglePartnerOff,
+    setSsmtMode, togglePartnerOff, setMagnet, setAppearance,
 } = rootSlice.actions;
 export default rootSlice.reducer;

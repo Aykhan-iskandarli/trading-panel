@@ -1,6 +1,20 @@
 import {ITimeZone} from 'store/store';
 import {IRegisterSync} from '../../helpers/chart-sync';
+import {IChartAppearance, IDrawing, IDrawingTool} from '../../helpers/drawings/drawings';
 import {IChartRole, IIndicatorSettings} from '../../chart';
+
+export interface IPanelDrawings {
+    tool: IDrawingTool;
+    magnet: boolean;
+    hideAll: boolean;
+    appearance: IChartAppearance;
+    drawings: IDrawing[];
+    upsert: (drawing: IDrawing) => void;
+    remove: (id: string) => void;
+    undo: () => void;
+    onToolDone: () => void;        // a drawing was placed (or Esc): back to the cursor
+    onFocus: () => void;           // this chart was touched: undo from the toolbar goes here
+}
 
 export interface IChartPanel {
     instrumentId: string;
@@ -10,4 +24,5 @@ export interface IChartPanel {
     timeZone: ITimeZone;
     registerSync: IRegisterSync;
     indicators?: IIndicatorSettings;   // main panel only: the indicator draws on the main chart
+    draw: IPanelDrawings;
 }

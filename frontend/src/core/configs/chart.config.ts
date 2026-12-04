@@ -1,6 +1,7 @@
 import {CandlestickSeriesPartialOptions, ChartOptions, ColorType, CrosshairMode, DeepPartial, LineStyle} from 'lightweight-charts';
 import colors from 'assets/styles/abstracts/color';
 import fonts from 'assets/styles/abstracts/fonts';
+import {IChartAppearance} from 'pages/chart/helpers/drawings/drawings';
 
 export const chartOptions: DeepPartial<ChartOptions> = {
     autoSize: true,
@@ -53,3 +54,12 @@ export const TF_SECONDS: Record<string, number> = {
 export const CANDLES_PAGE_SIZE = 1500;
 export const LOAD_MORE_THRESHOLD = 40;
 export const INITIAL_VISIBLE_BARS = 160;
+
+// 'default' background = the app's glass panel shows through the chart.
+export const DEFAULT_APPEARANCE: IChartAppearance = {
+    background: 'default',
+    grid: true,
+    upColor: colors.bull,
+    downColor: colors.bear,
+    fibLevels: [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1],
+};

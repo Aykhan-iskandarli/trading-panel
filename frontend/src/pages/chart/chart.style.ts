@@ -11,8 +11,18 @@ export const useChartStyles = createUseStyles({
         gap: rem(8),
         paddingBottom: rem(16),
     },
+    workspace: {
+        flex: 1,
+        minHeight: 0,
+        display: 'flex',
+        gap: rem(8),
+        [breakpoint(sizes.mobile)]: {
+            flexDirection: 'column',
+        },
+    },
     grid: {
         flex: 1,
+        minWidth: 0,
         minHeight: 0,
         display: 'grid',
         gap: rem(8),

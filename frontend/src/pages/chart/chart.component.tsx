@@ -1,10 +1,12 @@
-import {useCallback, useEffect, useMemo} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {AnimatePresence, motion} from 'framer-motion';
 import classNames from 'classnames';
 import {useDispatch} from 'react-redux';
 import {useStore} from 'store/store.config';
 import {
+    setAppearance,
     setInstrument,
+    setMagnet,
     setPartner,
     setSdTf,
     setSsmtMode,
@@ -18,6 +20,11 @@ import {IIndicatorModuleKey, ITimeZone} from 'store/store';
 import LoaderComponent from 'core/shared/loader/loader.component';
 import {useGetInstruments} from './actions/chart.query';
 import {useChartSync} from './helpers/chart-sync';
+import {useDrawings} from './helpers/drawings/use-drawings';
+import {IChartAppearance, IDrawingTool} from './helpers/drawings/drawings';
+import DrawingToolbarComponent from './components/drawing-toolbar/drawing-toolbar.component';
+import ChartSettingsComponent from './components/chart-settings/chart-settings.component';
+import {IPanelDrawings} from './components/chart-panel/chart-panel';
 import ChartToolbarComponent from './components/chart-toolbar/chart-toolbar.component';
 import IndicatorBarComponent from './components/indicator-bar/indicator-bar.component';
 import ChartPanelComponent from './components/chart-panel/chart-panel.component';
@@ -38,6 +45,13 @@ function ChartComponent() {
     const sdTf = useStore('sdTf');
     const ssmtMode = useStore('ssmtMode');
     const partnersOff = useStore('partnersOff');
+    const magnet = useStore('magnet');
+    const appearance = useStore('appearance');
+    const [tool, setTool] = useState<IDrawingTool>('cursor');
+    const [hideAll, setHideAll] = useState(false);
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    // Which chart the toolbar's undo goes to: the one touched last.
+    const focusedRef = useRef<'main' | 'partner'>('main');
 
     const {data: catalog, isLoading, isError, refetch} = useGetInstruments();
     const registerSync = useChartSync(syncCharts && !!partnerId);
@@ -51,6 +65,67 @@ function ChartComponent() {
         () => instrument?.partners.find((p) => p.instrument === partnerId) ?? null,
         [instrument, partnerId],
     );
+
+    const mainDrawings = useDrawings(instrument?.id ?? '');
+    const partnerDrawings = useDrawings(partner?.instrument ?? '');
+
+    const handleToolDone = useCallback(() => setTool('cursor'), []);
+    const handleMagnetToggle = useCallback(() => dispatch(setMagnet(!magnet)), [dispatch, magnet]);
+    const handleHideAllToggle = useCallback(() => setHideAll((v) => !v), []);
+    const handleOpenSettings = useCallback(() => setSettingsOpen(true), []);
+    const handleCloseSettings = useCallback(() => setSettingsOpen(false), []);
+    const handleAppearance = useCallback((next: IChartAppearance) => dispatch(setAppearance(next)), [dispatch]);
+    const handleUndo = useCallback(
+        () => (focusedRef.current === 'partner' && partner ? partnerDrawings : mainDrawings).undo(),
+        [partner, partnerDrawings, mainDrawings],
+    );
+    const handleClearAll = useCallback(
+        () => {
+            mainDrawings.clear();
+            if (partner) {
+                partnerDrawings.clear();
+            }
+        },
+        [partner, mainDrawings, partnerDrawings],
+    );
+
+    // TradingView-like shortcuts: Alt+T trend line, Alt+H horizontal, Alt+V vertical, Alt+F Fibonacci, Alt+R rectangle.
+    useEffect(() => {
+        const keys: Record<string, IDrawingTool> = {t: 'trendline', h: 'hline', v: 'vline', f: 'fib', r: 'rect'};
+        const onKey = (e: KeyboardEvent) => {
+            const el = e.target as HTMLElement | null;
+            if (!e.altKey || e.ctrlKey || e.metaKey || (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'))) {
+                return;
+            }
+            const next = keys[e.key.toLowerCase()];
+            if (next) {
+                e.preventDefault();
+                setTool(next);
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, []);
+
+    const drawFor = useCallback(
+        (role: 'main' | 'partner'): IPanelDrawings => {
+            const api = role === 'main' ? mainDrawings : partnerDrawings;
+            return {
+                tool, magnet, hideAll, appearance,
+                drawings: api.drawings,
+                upsert: api.upsert,
+                remove: api.remove,
+                undo: api.undo,
+                onToolDone: handleToolDone,
+                onFocus: () => {
+                    focusedRef.current = role;
+                },
+            };
+        },
+        [tool, magnet, hideAll, appearance, mainDrawings, partnerDrawings, handleToolDone],
+    );
+    const mainDraw = useMemo(() => drawFor('main'), [drawFor]);
+    const partnerDraw = useMemo(() => drawFor('partner'), [drawFor]);
 
     const indicatorSettings = useMemo<IIndicatorSettings>(
         () => ({
@@ -192,6 +267,18 @@ function ChartComponent() {
 
             {instrument?.id
                 ? (
+                    <div className={classes.workspace}>
+                    <DrawingToolbarComponent
+                        tool={tool}
+                        magnet={magnet}
+                        hideAll={hideAll}
+                        onToolChange={setTool}
+                        onMagnetToggle={handleMagnetToggle}
+                        onHideAllToggle={handleHideAllToggle}
+                        onUndo={handleUndo}
+                        onClearAll={handleClearAll}
+                        onOpenSettings={handleOpenSettings}
+                    />
                     <motion.div layout className={classNames(classes.grid, {[classes.split]: !!partner})}>
                         <motion.div
                             layout
@@ -209,6 +296,7 @@ function ChartComponent() {
                                 timeZone={timeZone}
                                 registerSync={registerSync}
                                 indicators={indicatorSettings}
+                                draw={mainDraw}
                             />
                         </motion.div>
                         <AnimatePresence mode='popLayout'>
@@ -230,14 +318,18 @@ function ChartComponent() {
                                             tf={timeframe}
                                             timeZone={timeZone}
                                             registerSync={registerSync}
+                                            draw={partnerDraw}
                                         />
                                     </motion.div>
                                 )
                                 : null}
                         </AnimatePresence>
                     </motion.div>
+                    </div>
                 )
                 : null}
+            <ChartSettingsComponent open={settingsOpen} appearance={appearance} onChange={handleAppearance}
+                                    onClose={handleCloseSettings}/>
         </div>
     );
 }

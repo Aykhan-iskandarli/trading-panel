@@ -13,6 +13,7 @@ from market.config import cors_origins
 from market.live import autosync, hub
 
 from .routes import router
+from .routes_drawings import router as drawings_router
 from .routes_live import router as live_router
 from .routes_market import router as market_router
 
@@ -33,12 +34,13 @@ app = FastAPI(title="Trading Panel API", version="0.2.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins(),
-    allow_methods=["GET", "POST", "PUT"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["*"],
 )
 app.include_router(router)
 app.include_router(market_router)
 app.include_router(live_router)
+app.include_router(drawings_router)
 
 
 @app.get("/api/health")

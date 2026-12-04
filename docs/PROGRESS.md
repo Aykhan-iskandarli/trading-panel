@@ -146,6 +146,23 @@ cd frontend; npm run dev          # http://localhost:3100 (/api → 8001 proxy)
 ### Sonraya
 - İndikatorlar hələ yalnız bağlanmış şamlarla hesablanır. ZEN indikatoru formalaşan şamda da işləyir — canlı yenilənmə sonra ediləcək.
 
+## Çəkmə alətləri (2026-12-04)
+
+### Görülən
+- Backend: `market/drawings.py` (`drawings` cədvəli; silmə yalnız işarələyir, ona görə undo eyni id ilə bərpa edir), `api/routes_drawings.py` (`GET /api/drawings`, `PUT/DELETE /api/drawings/{id}`, `DELETE /api/drawings`; forma pydantic ilə yoxlanılır).
+- Frontend (`pages/chart/helpers/drawings/`):
+  - `mapper.ts` — real UTC vaxt + qiymət ↔ piksel (bar indeksi ilə: boşluqlar və son bardan sağ tərəf düzgün), maqnit;
+  - `layout.ts` — hər alətin həndəsəsi, klik yoxlaması, nöqtə və gövdə sürüşdürmə;
+  - `drawings-primitive.ts` — render və qiymət oxundakı etiketlər;
+  - `use-drawing-interaction.ts` — siçan, toxunma və klaviatura;
+  - `use-drawings.ts` — react-query keşi, API-yə yazma, undo.
+- Komponentlər: `drawing-toolbar`, `drawing-editor`, `chart-settings`. Store: `magnet`, `appearance` (yadda saxlanılır).
+- Alətlər istifadəçinin sırası ilə: xətlər (trend + şüa, uzadılmış, horizontal, horizontal şüa, vertikal), Fibonacci, Long/Short, Gann box, düzbucaqlı, Elliott ABC; əlavə olaraq mətn, maqnit, gizlət, undo, hamısını sil, qrafik ayarları (fon, grid, şam rəngləri, Fib default-ları).
+
+### Test
+- `tests/test_drawings.py`: yazmaq, siyahı, yeniləmə, silmə və bərpa, hamısını silmə, validasiya. Cəmi 77 backend testi keçir.
+- Brauzer (Edge, real OANDA datası): bütün alətlər siçanla çəkildi (9 obyekt bazaya yazıldı). Trend xətti sürüşdürüldü, Delete ilə silindi, Ctrl+Z ilə qaytarıldı. Səhifə yeniləndikdən sonra hamısı yerindədir. Ağ fon və TradingView şam rəngləri tətbiq olundu. M15-ə keçəndə obyektlər eyni vaxt/qiymətdə qaldı. Konsolda xəta yoxdur.
+
 ## Açıq suallar
 - TradingView-dakı OANDA qrafiki mid, yoxsa bid göstərir?
 - NAS100/SPX500/US30 üçün TradingView H4 sərhədləri: 17:00 NY roll, yoxsa başqa?

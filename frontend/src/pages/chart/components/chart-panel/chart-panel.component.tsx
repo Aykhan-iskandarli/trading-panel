@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import {
     CandlestickData,
     CandlestickSeries,
+    ColorType,
     createChart,
     createSeriesMarkers,
     IChartApi,
@@ -22,6 +23,7 @@ import {
     LOAD_MORE_THRESHOLD,
     TF_SECONDS,
 } from 'core/configs/chart.config';
+import colors from 'assets/styles/abstracts/color';
 import {formatTime, LOCALE_BY_LANG, toChartTime} from 'core/helpers/time-zone';
 import {detectPrecision, formatPercent, formatPrice} from 'core/helpers/price-format';
 import LoaderComponent from 'core/shared/loader/loader.component';
@@ -29,6 +31,11 @@ import useLocalization from 'assets/lang';
 import {useGetCandleHistory, useGetIndicators} from '../../actions/chart.query';
 import {indexAtOrBefore, mergeBars, mergePages, parseSource} from '../../helpers/bars';
 import {useLiveFeed} from '../../helpers/live-feed';
+import {ChartMapper} from '../../helpers/drawings/mapper';
+import {DrawingsPrimitive} from '../../helpers/drawings/drawings-primitive';
+import {useDrawingInteraction} from '../../helpers/drawings/use-drawing-interaction';
+import {luminance} from '../../helpers/drawings/tools';
+import DrawingEditorComponent from '../drawing-editor/drawing-editor.component';
 import {BoxesPrimitive} from '../../helpers/boxes-primitive';
 import {buildOverlays} from '../../helpers/overlays';
 import {IBar, IGetIndicatorsParams, ILiveState} from '../../chart';
@@ -48,7 +55,7 @@ interface IShown {
     length: number;
 }
 
-function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerSync, indicators}: IChartPanel) {
+function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerSync, indicators, draw}: IChartPanel) {
 
     const translate = useLocalization();
     const classes = useChartPanelStyles();
@@ -59,6 +66,10 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
     const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
     const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
     const boxesRef = useRef<BoxesPrimitive | null>(null);
+    const drawingsRef = useRef<DrawingsPrimitive | null>(null);
+    const mapperRef = useRef<ChartMapper | null>(null);
+    const tfRef = useRef(tf);
+    tfRef.current = tf;
     const shownRef = useRef<IShown>({key: '', first: null, length: 0});
     // Parallel arrays of what the chart holds: chart (display) times and the real bars.
     const chartTimesRef = useRef<number[]>([]);
@@ -107,6 +118,12 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
         const boxes = new BoxesPrimitive();
         series.attachPrimitive(boxes);
         boxesRef.current = boxes;
+        // The user's drawings: real UTC times of the bars on screen map them to pixels.
+        const mapper = new ChartMapper(chart, series, () => shownBarsRef.current, () => TF_SECONDS[tfRef.current] ?? 60);
+        const drawingsLayer = new DrawingsPrimitive(mapper, {target: '', stop: '', rr: 'RR', text: ''});
+        series.attachPrimitive(drawingsLayer);
+        mapperRef.current = mapper;
+        drawingsRef.current = drawingsLayer;
 
         const handleRange = (range: LogicalRange | null) => {
             if (range && range.from < LOAD_MORE_THRESHOLD) {
@@ -128,8 +145,71 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
             seriesRef.current = null;
             markersRef.current = null;
             boxesRef.current = null;
+            drawingsRef.current = null;
+            mapperRef.current = null;
         };
     }, []);
+
+    useEffect(() => {
+        drawingsRef.current?.setLabels({
+            target: translate('draw_target'),
+            stop: translate('draw_stop'),
+            rr: 'RR',
+            text: translate('draw_text_placeholder'),
+        });
+    }, [translate]);
+
+    // Background, grid and candle colours from the chart settings.
+    const {appearance} = draw;
+    useEffect(() => {
+        const chart = chartRef.current;
+        const series = seriesRef.current;
+        if (!chart || !series) {
+            return;
+        }
+        const custom = appearance.background !== 'default';
+        const light = custom && luminance(appearance.background) > 0.6;
+        const gridColor = light ? 'rgba(42, 46, 57, 0.07)' : colors.chartGrid;
+        const border = light ? 'rgba(42, 46, 57, 0.18)' : colors.border;
+        chart.applyOptions({
+            layout: {
+                background: {type: ColorType.Solid, color: custom ? appearance.background : 'transparent'},
+                textColor: light ? '#434651' : colors.textMuted,
+            },
+            grid: {
+                vertLines: {visible: appearance.grid, color: gridColor},
+                horzLines: {visible: appearance.grid, color: gridColor},
+            },
+            rightPriceScale: {borderColor: border},
+            timeScale: {borderColor: border},
+        });
+        series.applyOptions({
+            upColor: appearance.upColor,
+            downColor: appearance.downColor,
+            borderUpColor: appearance.upColor,
+            borderDownColor: appearance.downColor,
+            wickUpColor: appearance.upColor,
+            wickDownColor: appearance.downColor,
+        });
+    }, [appearance]);
+
+    const {selected: selectedDrawing} = useDrawingInteraction({
+        panelId: `${role}:${instrumentId}`,
+        instrument: instrumentId,
+        containerRef,
+        chartRef,
+        primitiveRef: drawingsRef,
+        mapperRef,
+        tool: draw.tool,
+        magnet: draw.magnet,
+        hideAll: draw.hideAll,
+        fibLevels: appearance.fibLevels,
+        drawings: draw.drawings,
+        upsert: draw.upsert,
+        remove: draw.remove,
+        undo: draw.undo,
+        onToolDone: draw.onToolDone,
+    });
 
     const barAt = useCallback(
         (chartTime: number) => {
@@ -340,6 +420,7 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
         <section
             className={classNames(classes.panel, {[classes.partner]: role === 'partner'})}
             aria-label={`${title} ${tf}`}
+            onPointerDownCapture={draw.onFocus}
         >
             <header className={classes.header}>
                 <div className={classes.titleBlock}>
@@ -388,6 +469,12 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
                 <OhlcLegendComponent bar={legendBar} previousClose={legendPrev} precision={precision} timeZone={timeZone}
                                      notes={legendNotes}/>
                 <div ref={containerRef} className={classes.canvas}/>
+                <AnimatePresence>
+                    {selectedDrawing && !draw.hideAll
+                        ? <DrawingEditorComponent key={selectedDrawing.id} drawing={selectedDrawing}
+                                                  onChange={draw.upsert} onRemove={draw.remove}/>
+                        : null}
+                </AnimatePresence>
                 {isFetchingNextPage ? <span className={classes.history}>{translate('loading_history')}</span> : null}
                 {!isFetchingNextPage && overlaysLoading && indicators?.modules.length
                     ? <span className={classes.history}>{translate('ind_loading')}</span>

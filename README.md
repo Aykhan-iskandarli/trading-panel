@@ -18,6 +18,7 @@ Qrup üçün **mini TradingView**: OANDA datası üzərində qrafik və onun üs
 | 3 | Frontend: chart viewer | ✅ |
 | 4 | İndikatorun Python portu + overlay-lər | 🟡 **SD, SMT-F, SSMT, SMT (Swing) hazırdır**; 5AM/9AM modelləri və DFR növbədədir |
 | canlı | Canlı data: OANDA qiymət axını, qrafikdə formalaşan şam, hər dəqiqə avtomatik sinxron | ✅ (indikatorların canlı yenilənməsi sonra) |
+| çəkmə | Çəkmə alətləri (trend, Fib, Long/Short, Gann, düzbucaqlı, Elliott ABC, mətn, xətlər) + qrafik ayarları | ✅ |
 | 5 | TradingView ilə parity testləri | 🟡 alət hazırdır ([docs/PARITY.md](docs/PARITY.md)) · ⏳ real data və TradingView export-u lazımdır |
 | sonra | Replay rejimi, təlim oyunu, ssenarilər | v1-dən kənar |
 
@@ -110,6 +111,23 @@ Sol dock-da **Data** səhifəsi var:
 
 Yükləmə bitəndə qrafik avtomatik yenilənir.
 
+### Çəkmə alətləri
+
+Qrafikin solunda TradingView tipli alət paneli:
+
+- **Xətlər qrupu** (▸ işarəsi menyunu açır): trend xətti, şüa, uzadılmış xətt, horizontal xətt, horizontal şüa, vertikal xətt.
+- **Fibonacci retracement:** səviyyələr redaktorda hər Fib üçün ayrıca dəyişir, yenilərin default-u ayarlardadır.
+- **Long / Short pozisiya:** bir kliklə qoyulur (2R). Entry, stop, hədəf və eni dartılır. Hədəf/stop faizi və RR göstərilir.
+- **Gann box**, **düzbucaqlı**, **Elliott korreksiya dalğası (A-B-C)**, **mətn**.
+- **Maqnit:** nöqtələr şamın O/H/L/C-sinə yapışır. Həmçinin gizlət/göstər, geri al, hamısını sil.
+- **Seçilmiş obyekt üçün redaktor:** rəng, qalınlıq, xətt stili, mətn, Fib səviyyələri, kilid, sil.
+- **Klavişlər:**
+  - `Delete` — sil, `Esc` — ləğv et, `Ctrl+Z` — geri al;
+  - `Alt+T` trend, `Alt+H` horizontal, `Alt+V` vertikal, `Alt+F` Fib, `Alt+R` düzbucaqlı.
+- 2 nöqtəli alətlər həm klik-klik, həm də basıb-dartıb-burax ilə çəkilir.
+- Çəkilənlər bazada saxlanılır (`/api/drawings`), hər alət üçün ayrıdır. Nöqtələr real UTC vaxt + qiymətdir, ona görə bütün TF-lərdə və vaxt zonalarında yerində qalır.
+- **Qrafik ayarları** (⚙): fon (panel, TradingView, qara, tünd göy, ağ, ya da istənilən rəng), grid, şam rəngləri (hazır dəstlər və ya öz rəngin), default Fib səviyyələri.
+
 ### Canlı data
 
 `npm start` ilə backend qalxan kimi özü işə düşür, heç nə basmaq lazım deyil:
@@ -150,6 +168,7 @@ npm run build                                # frontend type-check + build
 |---|---|---|
 | `GET /api/instruments` | `price` | Alətlər, partnyorlar (Pine adları ilə), hazırda verilə bilən TF-lər, saxlanılan seriyalar |
 | `GET /api/candles` | `instrument, tf, from?, to?, limit≤5000` | `from` verilməyibsə, `to`-dan əvvəlki son `limit` şam qaytarılır. Sola scroll üçün `to=<ən köhnə şamın vaxtı>` göndərilir, cavabda `has_more` var |
+| `GET /api/drawings` · `PUT/DELETE /api/drawings/{id}` · `DELETE /api/drawings` | `instrument` | Çəkilənlər: siyahı, yaz/yenilə, sil (silinən yalnız işarələnir, undo ilə qayıdır) |
 | `GET /api/live/stream` | `instrument, tf, since?` | SSE: `bars` (OANDA-nın son şamları), `bar` (dəyişən şam), `status` (axının vəziyyəti, hər 5 s) |
 | `GET /api/market/status` | — | Token, yükləmə işi və `live` (axın + avtomatik sinxron) |
 | `GET /api/indicators` | `instrument, tf, from, to, modules, partners, sd_tf, smtf_tf, smtf_no_fvg_as_div` | `modules=sd,smt_fill`. `partners=none` heç bir partnyoru nəzərə almır |

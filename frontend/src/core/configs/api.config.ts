@@ -8,4 +8,5 @@ export const API = {
     marketSync: '/api/market/sync',
     marketSyncCancel: '/api/market/sync/cancel',
     liveStream: '/api/live/stream',
+    drawings: '/api/drawings',
 };
