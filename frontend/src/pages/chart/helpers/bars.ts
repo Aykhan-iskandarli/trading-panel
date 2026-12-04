@@ -34,3 +34,26 @@ export const parseSource = (source: string | null): {native: boolean; tf: string
     const [kind, tf] = source.split(':');
     return {native: kind === 'oanda', tf: tf ?? ''};
 };
+
+// Two ascending bar lists into one; on the same time the `newer` bar wins (live over stored).
+export const mergeBars = (older: IBar[], newer: IBar[]): IBar[] => {
+    if (!newer.length) {
+        return older;
+    }
+    const out: IBar[] = [];
+    let i = 0;
+    let j = 0;
+    while (i < older.length || j < newer.length) {
+        if (j >= newer.length || (i < older.length && older[i].time < newer[j].time)) {
+            out.push(older[i]);
+            i += 1;
+        } else {
+            if (i < older.length && older[i].time === newer[j].time) {
+                i += 1;
+            }
+            out.push(newer[j]);
+            j += 1;
+        }
+    }
+    return out;
+};

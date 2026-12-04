@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from market.config import oanda_status, save_oanda_settings
 from market.instruments import INSTRUMENTS
 from market.jobs import JobError, jobs
+from market.live import autosync, hub
 from market.sync import MAX_DAYS
 from market.timeframes import OANDA_GRANULARITIES
 
@@ -40,9 +41,30 @@ class SyncJobOut(BaseModel):
     items: list[SeriesProgressOut]
 
 
+class StreamStatusOut(BaseModel):
+    state: Literal["off", "no_token", "connecting", "connected", "error"]
+    error: str | None
+    last_tick: float | None
+    last_heartbeat: float | None
+
+
+class AutoSyncStatusOut(BaseModel):
+    running: bool
+    last_run: int | None
+    written: int
+    error: str | None
+    interval: int
+
+
+class LiveStatusOut(BaseModel):
+    stream: StreamStatusOut
+    autosync: AutoSyncStatusOut
+
+
 class MarketStatusOut(BaseModel):
     oanda: OandaStatusOut
     job: SyncJobOut | None
+    live: LiveStatusOut
 
 
 class TokenIn(BaseModel):
@@ -58,7 +80,10 @@ class SyncIn(BaseModel):
 
 @router.get("/status", response_model=MarketStatusOut)
 def market_status() -> MarketStatusOut:
-    return MarketStatusOut(oanda=OandaStatusOut(**oanda_status()), job=jobs.snapshot())   # type: ignore[arg-type]
+    return MarketStatusOut(
+        oanda=OandaStatusOut(**oanda_status()), job=jobs.snapshot(),   # type: ignore[arg-type]
+        live=LiveStatusOut(stream=StreamStatusOut(**hub.status()),       # type: ignore[arg-type]
+                           autosync=AutoSyncStatusOut(**autosync.status())))   # type: ignore[arg-type]
 
 
 @router.put("/token", response_model=OandaStatusOut)
@@ -71,6 +96,7 @@ def set_token(body: TokenIn, request: Request) -> OandaStatusOut:
         save_oanda_settings(body.token, body.environment)
     except ValueError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+    hub.reconnect()   # the price stream picks up the new token
     return OandaStatusOut(**oanda_status())   # type: ignore[arg-type]
 
 

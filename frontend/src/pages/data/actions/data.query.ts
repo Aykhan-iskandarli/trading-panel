@@ -12,7 +12,7 @@ export const useGetMarketStatus = () => {
             if (query.state.status === 'error') {
                 return 3000;
             }
-            return data?.job?.status === 'running' ? 1000 : false;
+            return data?.job?.status === 'running' ? 1000 : 5000;   // 5 s: the live card stays current
         },
         staleTime: 0,
         retry: false,

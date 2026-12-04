@@ -17,6 +17,7 @@ Qrup üçün **mini TradingView**: OANDA datası üzərində qrafik və onun üs
 | 2 | Backend (FastAPI): instruments, candles, indicators | ✅ |
 | 3 | Frontend: chart viewer | ✅ |
 | 4 | İndikatorun Python portu + overlay-lər | 🟡 **SD, SMT-F, SSMT, SMT (Swing) hazırdır**; 5AM/9AM modelləri və DFR növbədədir |
+| canlı | Canlı data: OANDA qiymət axını, qrafikdə formalaşan şam, hər dəqiqə avtomatik sinxron | ✅ (indikatorların canlı yenilənməsi sonra) |
 | 5 | TradingView ilə parity testləri | 🟡 alət hazırdır ([docs/PARITY.md](docs/PARITY.md)) · ⏳ real data və TradingView export-u lazımdır |
 | sonra | Replay rejimi, təlim oyunu, ssenarilər | v1-dən kənar |
 
@@ -109,6 +110,16 @@ Sol dock-da **Data** səhifəsi var:
 
 Yükləmə bitəndə qrafik avtomatik yenilənir.
 
+### Canlı data
+
+`npm start` ilə backend qalxan kimi özü işə düşür, heç nə basmaq lazım deyil:
+
+- **Qiymət axını.** Backend OANDA-nın pricing stream-inə bir bağlantı açır (7 alətin hamısı). Hesab ID token-dən avtomatik tapılır (`OANDA_ACCOUNT_ID` ilə dəyişmək olar). Bağlantı qopsa, özü yenidən qoşulur.
+- **Qrafikdə formalaşan şam.** Hər qrafik `GET /api/live/stream` (SSE) ilə qoşulur: əvvəlcə OANDA-dan bazadakı son şamdan sonrakı şamlar gəlir, sonra hər tik son şamı yeniləyir. Şam bağlananda 3 saniyə sonra OANDA-nın rəsmi şamı tik-dən qurulmuş şamı əvəz edir. Başlıqda status: **Canlı** / **Bazar bağlı** / **Oflayn**.
+- **Avtomatik sinxron.** Hər dəqiqə (saniyə 3-də) ən azı bir dəfə sinxron edilmiş bütün seriyalar üçün bağlanmış şamlar bazaya yazılır. Panel bağlı qalıbsa, açılanda boşluğu özü doldurur. Data səhifəsindəki yükləmə ilə eyni vaxtda yazmırlar (ortaq kilid).
+- Data səhifəsində **Canlı data** kartı axının və avtomatik sinxronun vəziyyətini göstərir.
+- `MARKET_LIVE=0` hamısını söndürür.
+
 ### İlk quraşdırma və data (komanda sətri)
 
 ```bash
@@ -139,6 +150,8 @@ npm run build                                # frontend type-check + build
 |---|---|---|
 | `GET /api/instruments` | `price` | Alətlər, partnyorlar (Pine adları ilə), hazırda verilə bilən TF-lər, saxlanılan seriyalar |
 | `GET /api/candles` | `instrument, tf, from?, to?, limit≤5000` | `from` verilməyibsə, `to`-dan əvvəlki son `limit` şam qaytarılır. Sola scroll üçün `to=<ən köhnə şamın vaxtı>` göndərilir, cavabda `has_more` var |
+| `GET /api/live/stream` | `instrument, tf, since?` | SSE: `bars` (OANDA-nın son şamları), `bar` (dəyişən şam), `status` (axının vəziyyəti, hər 5 s) |
+| `GET /api/market/status` | — | Token, yükləmə işi və `live` (axın + avtomatik sinxron) |
 | `GET /api/indicators` | `instrument, tf, from, to, modules, partners, sd_tf, smtf_tf, smtf_no_fvg_as_div` | `modules=sd,smt_fill`. `partners=none` heç bir partnyoru nəzərə almır |
 
 Vaxtlar hər yerdə **UTC epoch saniyə**dir və şamın açılış vaxtını göstərir.

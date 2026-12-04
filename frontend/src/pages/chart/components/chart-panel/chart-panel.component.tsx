@@ -27,14 +27,20 @@ import {detectPrecision, formatPercent, formatPrice} from 'core/helpers/price-fo
 import LoaderComponent from 'core/shared/loader/loader.component';
 import useLocalization from 'assets/lang';
 import {useGetCandleHistory, useGetIndicators} from '../../actions/chart.query';
-import {indexAtOrBefore, mergePages, parseSource} from '../../helpers/bars';
+import {indexAtOrBefore, mergeBars, mergePages, parseSource} from '../../helpers/bars';
+import {useLiveFeed} from '../../helpers/live-feed';
 import {BoxesPrimitive} from '../../helpers/boxes-primitive';
 import {buildOverlays} from '../../helpers/overlays';
-import {IBar, IGetIndicatorsParams} from '../../chart';
+import {IBar, IGetIndicatorsParams, ILiveState} from '../../chart';
 import OhlcLegendComponent from '../ohlc-legend/ohlc-legend.component';
 import PanelStateComponent from '../panel-state/panel-state.component';
 import {useChartPanelStyles} from './chart-panel.style';
 import {IChartPanel} from './chart-panel';
+
+// Live bars kept per chart; older ones are in the stored history by then.
+const LIVE_KEEP = 3000;
+// Legend / header refresh while ticks arrive (the candle itself updates on every tick).
+const LIVE_RENDER_MS = 200;
 
 interface IShown {
     key: string;
@@ -63,6 +69,13 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
     const [shownBars, setShownBars] = useState<IBar[]>([]);
     // Which instrument|tf shownBars belong to: right after a switch they are still the old ones.
     const [shownFor, setShownFor] = useState('');
+    // Bars from the live stream (OANDA's newest candles + ticks), drawn over the stored history.
+    const liveRef = useRef<IBar[]>([]);
+    const [liveVersion, setLiveVersion] = useState(0);
+    const [liveState, setLiveState] = useState<ILiveState>('connecting');
+    const timeZoneRef = useRef(timeZone);
+    timeZoneRef.current = timeZone;
+    const renderTimerRef = useRef<number | null>(null);
 
     const {data, isLoading, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage} =
         useGetCandleHistory(instrumentId, tf);
@@ -154,6 +167,12 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
         });
     }, [lang]);
 
+    // Another instrument / timeframe: the live bars of the previous one must go.
+    useEffect(() => {
+        liveRef.current = [];
+        setLiveState('connecting');
+    }, [instrumentId, tf]);
+
     // Push bars to the chart. When older bars were prepended, keep the view where it was.
     useEffect(() => {
         const chart = chartRef.current;
@@ -164,7 +183,7 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
         const key = `${instrumentId}|${tf}|${timeZone}`;
         const points: CandlestickData<UTCTimestamp>[] = [];
         const kept: IBar[] = [];
-        for (const bar of bars) {
+        for (const bar of mergeBars(bars, liveRef.current)) {
             const time = toChartTime(bar.time, timeZone);
             if (points.length && time <= points[points.length - 1].time) {
                 continue;   // a wall-clock hour repeated by a DST change: the chart needs strictly rising times
@@ -192,7 +211,78 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
         setShownBars(kept);
         setShownFor(`${instrumentId}|${tf}`);
         setHoverIndex(null);
-    }, [bars, timeZone, precision, instrumentId, tf]);
+    }, [bars, timeZone, precision, instrumentId, tf, liveVersion]);
+
+    // Live: open the stream once the newest stored bars are here; it fills what came after them.
+    const historyLast = firstPage?.bars.length ? firstPage.bars[firstPage.bars.length - 1].time : null;
+    const liveEnabled = !!firstPage && !isError;
+
+    const scheduleRender = useCallback(
+        () => {
+            if (renderTimerRef.current !== null) {
+                return;
+            }
+            renderTimerRef.current = window.setTimeout(() => {
+                renderTimerRef.current = null;
+                setShownBars(shownBarsRef.current.slice());
+            }, LIVE_RENDER_MS);
+        },
+        [],
+    );
+
+    useEffect(() => () => {
+        if (renderTimerRef.current !== null) {
+            window.clearTimeout(renderTimerRef.current);
+        }
+    }, []);
+
+    const handleLiveBars = useCallback(
+        (incoming: IBar[]) => {
+            liveRef.current = mergeBars(liveRef.current, incoming).slice(-LIVE_KEEP);
+            setLiveVersion((v) => v + 1);
+        },
+        [],
+    );
+
+    // One bar changed: update the candle in place (no full redraw on every tick).
+    const handleLiveBar = useCallback(
+        (bar: IBar) => {
+            liveRef.current = mergeBars(liveRef.current, [bar]).slice(-LIVE_KEEP);
+            const series = seriesRef.current;
+            if (!series) {
+                return;
+            }
+            const time = toChartTime(bar.time, timeZoneRef.current);
+            const point = {time, open: bar.open, high: bar.high, low: bar.low, close: bar.close};
+            const times = chartTimesRef.current;
+            const kept = shownBarsRef.current;
+            const lastTime = times.length ? times[times.length - 1] : -Infinity;
+            if (time > lastTime) {
+                series.update(point);
+                times.push(time);
+                kept.push(bar);
+            } else if (time === lastTime) {
+                series.update(point);
+                kept[kept.length - 1] = bar;
+            } else {
+                const index = indexAtOrBefore(times, time);
+                if (index < 0 || times[index] !== time) {
+                    setLiveVersion((v) => v + 1);   // a bar inside a gap: redraw everything
+                    return;
+                }
+                series.update(point, true);
+                kept[index] = bar;
+            }
+            scheduleRender();
+        },
+        [scheduleRender],
+    );
+
+    useLiveFeed(instrumentId, tf, historyLast, liveEnabled, {
+        onBars: handleLiveBars,
+        onBar: handleLiveBar,
+        onState: setLiveState,
+    });
 
     // Indicators for exactly the bars on the chart (main panel only).
     const indicatorParams = useMemo<IGetIndicatorsParams | null>(() => {
@@ -235,15 +325,15 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
     const legendPrev = shown[legendIndex - 1]?.close ?? null;
     const legendNotes = legendBar ? shapes.notes.get(legendBar.time) ?? [] : [];
 
-    const lastBar = bars.length ? bars[bars.length - 1] : null;
-    const prevClose = bars.length > 1 ? bars[bars.length - 2].close : null;
+    const lastBar = shown.length ? shown[shown.length - 1] : null;
+    const prevClose = shown.length > 1 ? shown[shown.length - 2].close : null;
     const lastChange = lastBar && prevClose ? ((lastBar.close - prevClose) / prevClose) * 100 : null;
     const lastUp = lastChange === null || lastChange >= 0;
 
     const sourceLabel = source
         ? translate(source.native ? 'source_oanda' : 'source_resampled', {tf: source.tf})
         : null;
-    const showNoData = !isError && !!firstPage?.noData;
+    const showNoData = !isError && !!firstPage?.noData && !shownBars.length;
     const showLoader = isLoading && !bars.length;
 
     return (
@@ -261,6 +351,15 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
                         <span>{instrumentId}</span>
                         <span className={classes.badge}>{tf}</span>
                         {sourceLabel ? <span className={classes.badge}>{sourceLabel}</span> : null}
+                        {liveEnabled
+                            ? (
+                                <span className={classNames(classes.live, classes[`live_${liveState}`])}
+                                      title={translate(`live_${liveState}_hint`)}>
+                                    <span className={classes.liveDot}/>
+                                    {translate(`live_${liveState}`)}
+                                </span>
+                            )
+                            : null}
                     </span>
                 </div>
                 {lastBar

@@ -32,7 +32,7 @@ const services = [
     {
         name: 'api',
         command: pythonCmd,
-        args: [...pythonArgs, '-m', 'uvicorn', 'api.main:app', '--reload', '--host', '127.0.0.1', '--port', API_PORT],
+        args: [...pythonArgs, '-m', 'uvicorn', 'api.main:app', '--reload', '--timeout-graceful-shutdown', '2', '--host', '127.0.0.1', '--port', API_PORT],
         cwd: BACKEND,
         env: {PYTHONUNBUFFERED: '1', PYTHONIOENCODING: 'utf-8'},
     },

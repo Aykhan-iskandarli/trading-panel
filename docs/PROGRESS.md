@@ -128,6 +128,24 @@ cd frontend; npm run dev          # http://localhost:3100 (/api → 8001 proxy)
 - `ta.pivothigh/pivotlow` bərabər dəyərlərdə: solda ciddi, sağda bərabər icazəli götürülüb (bərabər tepələrdə soldakı pivot). Real parity-də yoxlanmalıdır.
 - SMT (Swing) xətləri: Pine-da bütün skript üçün `max_lines_count=500` limiti var (köhnə xətlər avtomatik silinir) — burada tətbiq olunmayıb.
 
+## Canlı data (2026-12-04)
+
+### Görülən
+- `backend/market/live.py`:
+  - `PriceHub` — bir arxa plan thread-i, 7 alət üçün bir OANDA pricing stream (mid = (bid+ask)/2). Tiklər nömrələnir, hər qrafik axını "n-dən sonrakıları" oxuyur, heç biri itmir. Qopanda backoff ilə yenidən qoşulur; token dəyişəndə yenidən açılır.
+  - `AutoSync` — hər dəqiqə + 3 s: bir dəfə sinxron edilmiş seriyalar üçün yalnız bağlanmış, çatışmayan şamlar (`sync_series`). Növbəti şam hələ bağlanmayıbsa sorğu getmir. `SYNC_LOCK` Data səhifəsindəki iş ilə toqquşmanın qarşısını alır.
+  - `LiveSeries` / `fetch_recent` — qrafikin canlı şamları: OANDA-nın son şamları (formalaşan daxil), üstəgəl tiklər. M3 M1-dən qurulur. Şam bağlananda OANDA-nın rəsmi şamı 3 s sonra gətirilir.
+- `backend/api/routes_live.py` — `GET /api/live/stream` (SSE). `/api/market/status` cavabına `live` əlavə olundu. Lifespan axını və avtomatik sinxronu başladır (`MARKET_LIVE=0` söndürür).
+- `scripts/dev.mjs` — uvicorn `--timeout-graceful-shutdown 2`: açıq SSE bağlantıları `--reload`-u saxlamasın.
+- Frontend: `useLiveFeed` (EventSource), qrafikdə şam tik-tik `series.update` ilə yenilənir (tam yenidən çəkmə yoxdur), başlıqda Canlı / Bazar bağlı / Qoşulur / Oflayn nişanı; Data səhifəsində "Canlı data" kartı.
+
+### Test
+- `tests/test_live.py`: tiklərdən şam, bağlanma və rəsmi şamın sorğusu, köhnə tik, OANDA şamı ilə birləşmə, M3 aqreqasiyası, hub ardıcıllığı, avtomatik sinxron (yazır / kilid tutulubsa keçir / token yoxdursa heç nə), SSE axını. Cəmi 75 backend testi keçir.
+- Real OANDA (practice): hesab ID tapıldı, 4 saniyədə 15 tik. Brauzerdə (Edge, 3111/8011, bazanın surəti): Gold/Silver H1 və M1 "Canlı", qiymət ~1.5 s-də dəyişir; bazada M1 olmasa da M1 qrafiki axından dolur; avtomatik sinxron 4.6 saatlıq H1 boşluğunu doldurdu; konsolda səhv yoxdur.
+
+### Sonraya
+- İndikatorlar hələ yalnız bağlanmış şamlarla hesablanır. ZEN indikatoru formalaşan şamda da işləyir — canlı yenilənmə sonra ediləcək.
+
 ## Açıq suallar
 - TradingView-dakı OANDA qrafiki mid, yoxsa bid göstərir?
 - NAS100/SPX500/US30 üçün TradingView H4 sərhədləri: 17:00 NY roll, yoxsa başqa?

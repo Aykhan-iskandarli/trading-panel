@@ -50,6 +50,12 @@ class OandaSettings:
             return "https://api-fxtrade.oanda.com"
         return "https://api-fxpractice.oanda.com"
 
+    @property
+    def stream_url(self) -> str:
+        if self.environment == "live":
+            return "https://stream-fxtrade.oanda.com"
+        return "https://stream-fxpractice.oanda.com"
+
 
 ENV_PATH = BACKEND_DIR / ".env"
 _OANDA_KEYS = ("OANDA_API_TOKEN", "OANDA_ENVIRONMENT")

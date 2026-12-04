@@ -14,6 +14,7 @@ import TokenCardComponent from './components/token-card/token-card.component';
 import SyncFormComponent from './components/sync-form/sync-form.component';
 import SyncProgressComponent from './components/sync-progress/sync-progress.component';
 import SeriesTableComponent from './components/series-table/series-table.component';
+import LiveCardComponent from './components/live-card/live-card.component';
 import {ISyncGroup} from './components/sync-form/sync-form';
 import {ISeriesRow} from './components/series-table/series-table';
 import {useDataStyles} from './data.style';
@@ -147,6 +148,7 @@ function DataComponent() {
                     saving={savingToken}
                     onSave={handleSaveToken}
                 />
+                {status?.live && status.configured ? <LiveCardComponent live={status.live}/> : null}
                 <SyncFormComponent
                     groups={groups}
                     disabled={!status?.configured || running}

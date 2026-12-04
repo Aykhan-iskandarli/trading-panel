@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass, field
 from .config import db_path
 from .oanda import OandaClient
 from .store import Store
-from .sync import sync_series
+from .sync import SYNC_LOCK, sync_series
 
 DAY = 86400
 
@@ -84,6 +84,10 @@ class JobManager:
             self._thread.join(timeout)
 
     def _run(self, job: SyncJob) -> None:
+        with SYNC_LOCK:   # waits for a running auto-sync pass (usually a few seconds)
+            self._run_locked(job)
+
+    def _run_locked(self, job: SyncJob) -> None:
         try:
             with self._client_factory() as client, Store(db_path()) as store:
                 for item in job.items:

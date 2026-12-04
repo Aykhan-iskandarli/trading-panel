@@ -82,6 +82,52 @@ export const useChartPanelStyles = createUseStyles({
         letterSpacing: '0.06em',
         fontSize: sizes.tiny - 1,
     },
+    '@keyframes livePulse': {
+        '0%': {boxShadow: `0 0 0 0 ${colors.bull}`},
+        '70%': {boxShadow: '0 0 0 5px transparent'},
+        '100%': {boxShadow: '0 0 0 0 transparent'},
+    },
+    live: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: rem(5),
+        padding: [rem(1), rem(7)],
+        borderRadius: rem(6),
+        fontFamily: fonts.font,
+        fontWeight: sizes.weight600,
+        fontSize: sizes.tiny - 1,
+        letterSpacing: '0.06em',
+        textTransform: 'uppercase',
+        whiteSpace: 'nowrap',
+    },
+    liveDot: {
+        width: rem(6),
+        height: rem(6),
+        borderRadius: '50%',
+        background: 'currentColor',
+    },
+    live_live: {
+        background: colors.bullSoft,
+        color: colors.bull,
+        '& $liveDot': {
+            animation: '$livePulse 1.6s ease-out infinite',
+            [reducedMotion]: {
+                animation: 'none',
+            },
+        },
+    },
+    live_idle: {
+        background: colors.surfaceHover,
+        color: colors.textMuted,
+    },
+    live_connecting: {
+        background: colors.surfaceHover,
+        color: colors.warning,
+    },
+    live_offline: {
+        background: colors.bearSoft,
+        color: colors.bear,
+    },
     roleBadgePartner: {
         background: colors.cyanSoft,
     },

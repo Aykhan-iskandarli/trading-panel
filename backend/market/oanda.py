@@ -1,11 +1,14 @@
-"""OANDA v20 REST client, read-only: historical candles.
+"""OANDA v20 REST client, read-only: historical candles, the newest (forming) candles, live prices.
 
 Docs: https://developer.oanda.com/rest-live-v20/instrument-ep/
 Times go both ways as UNIX seconds (Accept-Datetime-Format: UNIX). Candles are aligned the way
 TradingView's OANDA charts roll the trading day: 17:00 America/New_York (DST-aware on OANDA's side).
 """
+import json
+import os
 import time
 from collections.abc import Iterator
+from dataclasses import dataclass
 from types import TracebackType
 
 import requests
@@ -21,6 +24,13 @@ _PRICE_KEY = {"M": "mid", "B": "bid", "A": "ask"}
 
 class OandaError(RuntimeError):
     pass
+
+
+@dataclass(frozen=True, slots=True)
+class Tick:
+    instrument: str
+    time: float   # UTC epoch seconds
+    mid: float    # (best bid + best ask) / 2, the same price OANDA's mid candles are built from
 
 
 def _error_message(response: requests.Response) -> str:
@@ -47,6 +57,7 @@ class OandaClient:
     def __init__(self, session: requests.Session | None = None) -> None:
         settings = oanda_settings()
         self._base = settings.base_url
+        self._stream_base = settings.stream_url
         self._session = session or requests.Session()
         self._session.headers.update({
             "Authorization": f"Bearer {settings.token}",
@@ -84,6 +95,56 @@ class OandaClient:
                 delay *= 2
         raise OandaError(f"OANDA request failed after {RETRIES} attempts: {last}")
 
+    def _candle_params(self, granularity: str, price: str) -> dict[str, str | int]:
+        if granularity not in OANDA_GRANULARITIES:
+            raise ValueError(f"OANDA has no granularity {granularity!r}")
+        return {"granularity": granularity, "price": price, "dailyAlignment": 17,
+                "alignmentTimezone": "America/New_York", "weeklyAlignment": "Friday"}
+
+    def recent(self, instrument: str, granularity: str, start: int, price: str = "M",
+               count: int = MAX_CANDLES_PER_REQUEST) -> list[tuple[Bar, bool]]:
+        """Candles from `start` on (at most `count`), INCLUDING the one still forming, as (bar, complete)."""
+        params = self._candle_params(granularity, price)
+        params.update({"from": str(start), "count": min(count, MAX_CANDLES_PER_REQUEST)})
+        body = self._get(f"/v3/instruments/{instrument}/candles", params)
+        key = _PRICE_KEY[price]
+        return [c for c in (_parse_candle(item, key) for item in body.get("candles") or []) if c[0].time >= start]
+
+    def account_id(self) -> str:
+        """OANDA_ACCOUNT_ID when set, otherwise the token's first account (the price stream needs one)."""
+        configured = os.environ.get("OANDA_ACCOUNT_ID", "").strip()
+        if configured:
+            return configured
+        accounts = self._get("/v3/accounts", {}).get("accounts") or []
+        if not accounts:
+            raise OandaError("this token has no OANDA account")
+        return str(accounts[0]["id"])
+
+    def prices(self, account: str, instruments: list[str], read_timeout: float = 30) -> Iterator[Tick | None]:
+        """OANDA's price stream: a Tick per price change, None per heartbeat (about every 5 s).
+
+        Runs until the connection drops (raises) or the caller stops iterating.
+        """
+        response = self._session.get(
+            f"{self._stream_base}/v3/accounts/{account}/pricing/stream",
+            params={"instruments": ",".join(instruments)}, stream=True, timeout=(10, read_timeout))
+        try:
+            if response.status_code >= 400:
+                raise OandaError(f"OANDA stream {response.status_code}: {_error_message(response)}")
+            for line in response.iter_lines():
+                if not line:
+                    continue
+                msg = json.loads(line)
+                if msg.get("type") == "PRICE":
+                    bids, asks = msg.get("bids") or [], msg.get("asks") or []
+                    if bids and asks:
+                        yield Tick(msg["instrument"], float(msg["time"]),
+                                   round((float(bids[0]["price"]) + float(asks[0]["price"])) / 2, 6))
+                else:
+                    yield None
+        finally:
+            response.close()
+
     def candles(self, instrument: str, granularity: str, start: int, end: int,
                 price: str = "M") -> Iterator[list[Bar]]:
         """Yield pages of COMPLETE candles whose open time is in [start, end), oldest first.
@@ -91,20 +152,12 @@ class OandaClient:
         Stops at the first incomplete (still forming) candle, which is never yielded, so the
         caller can store everything it gets.
         """
-        if granularity not in OANDA_GRANULARITIES:
-            raise ValueError(f"OANDA has no granularity {granularity!r}")
+        base_params = self._candle_params(granularity, price)
         price_key = _PRICE_KEY[price]
         cursor = start
         while cursor < end:
-            body = self._get(f"/v3/instruments/{instrument}/candles", {
-                "granularity": granularity,
-                "price": price,
-                "from": str(cursor),
-                "count": MAX_CANDLES_PER_REQUEST,
-                "dailyAlignment": 17,
-                "alignmentTimezone": "America/New_York",
-                "weeklyAlignment": "Friday",
-            })
+            body = self._get(f"/v3/instruments/{instrument}/candles",
+                             {**base_params, "from": str(cursor), "count": MAX_CANDLES_PER_REQUEST})
             raw = body.get("candles") or []
             page: list[Bar] = []
             stop = len(raw) < MAX_CANDLES_PER_REQUEST

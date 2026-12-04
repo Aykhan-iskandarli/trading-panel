@@ -7,4 +7,5 @@ export const API = {
     marketToken: '/api/market/token',
     marketSync: '/api/market/sync',
     marketSyncCancel: '/api/market/sync/cancel',
+    liveStream: '/api/live/stream',
 };

@@ -10,6 +10,7 @@ backend/data/reports/).
 import argparse
 import json
 import sys
+import threading
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -25,6 +26,10 @@ from .timeframes import OANDA_GRANULARITIES, tf_seconds
 DEFAULT_TFS: tuple[str, ...] = ("M1", "M5", "M15", "H1", "H4", "D", "W")
 MAX_DAYS = 730  # the user's limit: at most 2 years of history for now
 DAY = 86400
+
+# A single writer per process: a Data-page sync job and the minute auto sync touch the same
+# series and coverage rows.
+SYNC_LOCK = threading.Lock()
 
 
 def fmt_ny(t: int) -> str:

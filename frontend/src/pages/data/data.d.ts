@@ -1,6 +1,17 @@
 export type ISeriesStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
 export type IJobStatus = 'running' | 'done' | 'failed' | 'cancelled';
 export type IOandaEnvironment = 'practice' | 'live';
+export type IStreamState = 'off' | 'no_token' | 'connecting' | 'connected' | 'error';
+
+export interface ILiveStatus {
+    stream: IStreamState;
+    streamError: string | null;
+    lastTick: number | null;         // UTC epoch seconds of the newest price
+    autosyncRunning: boolean;
+    autosyncLastRun: number | null;  // UTC epoch seconds
+    autosyncWritten: number;         // bars stored by the last pass
+    autosyncError: string | null;
+}
 
 export interface ISeriesProgress {
     instrument: string | null;

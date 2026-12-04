@@ -41,6 +41,9 @@ export interface IGetCandlesParams {
 
 export type IChartRole = 'main' | 'partner';
 
+// live: ticks arriving; idle: stream up, market closed; offline: no stream (backend / OANDA)
+export type ILiveState = 'connecting' | 'live' | 'idle' | 'offline';
+
 export type IIndicatorModule = 'sd' | 'smt_fill' | 'ssmt' | 'smt_swing';
 
 export interface IIndicatorObject {
