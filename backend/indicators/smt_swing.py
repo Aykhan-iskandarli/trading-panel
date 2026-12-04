@@ -416,7 +416,7 @@ def compute_smt_swing(store: Store, req: IndicatorRequest) -> list[IndicatorObje
                     partners=tuple(p.instrument for p, _ in lines)))
 
             # 2. mirror confirmed, per partner, only if the main chain was quiet for 2*zsLen+1 bars
-            alt_names, alt_first = [], None
+            alt_names, alt_insts, alt_first = [], [], None
             for k, (p, on) in enumerate(slots):
                 if not on:
                     continue
@@ -426,6 +426,7 @@ def compute_smt_swing(store: Store, req: IndicatorRequest) -> list[IndicatorObje
                 quiet = len(hist) > width and hist[-1] == hist[-1 - width]
                 if hit is not None and quiet:
                     alt_names.append(p.name)
+                    alt_insts.append(p.instrument)
                     alt_first = alt_first or hit
             if alt_first is not None:
                 ox, oy, nx, ny = alt_first
@@ -434,7 +435,7 @@ def compute_smt_swing(store: Store, req: IndicatorRequest) -> list[IndicatorObje
                     price_end=ny, created_at=bar_end))
                 confirmed.append(IndicatorObject(
                     module="smt_swing", type="marker", side=side, time_start=t(nx), anchor_time=t(nx), price=ny,
-                    text=join_names(alt_names), created_at=bar_end,
+                    text=join_names(alt_names), created_at=bar_end, partners=tuple(alt_insts),
                     tooltip=f"{ticker}: {_fmt(oy)} → {_fmt(ny)} (partnyorun swing-inə görə)"))
 
             # 3. live
