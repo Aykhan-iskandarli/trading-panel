@@ -1,0 +1,27 @@
+# the Pine indicator sources stay local (owner's request)
+*.pine
+
+# reference copy of another repository (Jarvis-bot); has its own .git and secrets
+zen admin panel/
+
+# secrets
+.env
+!.env.example
+
+# local market data (SQLite) and reports
+backend/data/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# node
+node_modules/
+dist/
+
+# editors / OS
+.vscode/*
+.idea/
+.DS_Store
+Thumbs.db

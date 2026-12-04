@@ -1,0 +1,23 @@
+import {defineConfig} from 'vite';
+import react from '@vitejs/plugin-react';
+import path from 'path';
+
+export default defineConfig({
+    plugins: [react()],
+    resolve: {
+        alias: {
+            assets: path.resolve(__dirname, './src/assets'),
+            core: path.resolve(__dirname, './src/core'),
+            pages: path.resolve(__dirname, './src/pages'),
+            router: path.resolve(__dirname, './src/router'),
+            store: path.resolve(__dirname, './src/store'),
+        },
+    },
+    server: {
+        port: 3100,
+        // The FastAPI backend (backend/: uvicorn api.main:app --port 8001); same origin, no CORS needed.
+        proxy: {
+            '/api': 'http://127.0.0.1:8001',
+        },
+    },
+});

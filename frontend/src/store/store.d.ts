@@ -1,0 +1,18 @@
+import {ILang} from 'assets/lang/lang';
+
+// Display only: every timestamp stays UTC in data and logic; this picks how it is shown.
+export type ITimeZone = 'America/New_York' | 'Asia/Baku' | 'UTC';
+
+export type IIndicatorModuleKey = 'sd' | 'smt_fill';
+
+export interface IState {
+    lang: ILang;
+    timeZone: ITimeZone;
+    instrument: string;
+    timeframe: string;
+    partner: string | null;            // partner chart; null = single chart
+    syncCharts: boolean;
+    modules: IIndicatorModuleKey[];    // indicator modules switched on
+    sdTf: string;                      // SD HTF ('chart' = the chart's own timeframe)
+    partnersOff: string[];             // partner instruments left out of the indicators
+}

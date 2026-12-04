@@ -1,0 +1,124 @@
+# Trading Panel — irəliləyiş
+
+Mini TradingView: OANDA datası + ZEN indikatorunun nəticələri chart üzərində. Sonra replay / təlim oyunu.
+Mənbə həqiqəti: `last-version zen indicator.pine` (dəyişdirilmir). `zen admin panel/` yalnız nümunədir.
+
+## Qərarlar
+
+| Tarix | Qərar |
+|---|---|
+| 2026-11-27 | Yeni layihə bu qovluqda qurulur. Jarvis kodu yalnız nümunədir, dəyişdirilmir və istifadə olunmur. |
+| 2026-11-27 | Əsas aktivlər: XAU_USD, NAS100_USD. Partnyorlar indikatora görə: XAG_USD, XCU_USD, XAU_EUR / SPX500_USD, US30_USD. |
+| 2026-11-27 | Tarix dərinliyi maksimum 2 il (730 gün). |
+| 2026-11-27 | SSMT Micro 22.5 dəq rejimi indilik port olunmur, sonra əlavə ediləcək. |
+| 2026-11-27 | Data: yalnız mid qiymət. `price` sütunu bid/ask üçün hazırdır (TradingView bid göstərirsə). |
+
+## Phase 1 — Data qatı
+
+### Görülən
+- `backend/market/`: `config`, `instruments` (Pine partnyor cədvəli 1:1), `oanda` (v20 client), `store` (SQLite `backend/data/market.db`), `resample` (17:00 NY roll, DST), `sync` (CLI), `validate` (CLI).
+- `backend/tests/test_resample.py`: 9 unit test (DST keçidləri, H4/D/W sərhədləri, OHLCV aqreqasiyası) — **keçir**.
+
+### Mühit dəyişənləri (`backend/.env`, git-ignored)
+```
+OANDA_API_TOKEN=...
+OANDA_ENVIRONMENT=practice   # və ya live
+```
+Alternativ: `MARKET_ENV_FILE=<mövcud .env faylının yolu>` (token kopyalanmasın deyə).
+
+### Komandalar (`backend/` qovluğundan)
+```
+py -3 -m unittest discover -s tests -v
+py -3 -m market.sync --tfs H1 --days 3          # sınaq
+py -3 -m market.sync                            # tam: 7 alət, M1 M5 M15 H1 H4 D W, 730 gün
+py -3 -m market.validate                        # M1-dən qurulan TF-lər vs OANDA-nın öz şamları
+```
+
+### Hələ edilməyib / bloklanıb
+- Real OANDA sync işə salınmayıb: agent mühitində `.env` fayllarına giriş siyasətlə bloklanıb.
+- `validate` real data üzərində işlədilməyib (data yoxdur).
+- TradingView ilə 5 tarixlik OHLC müqayisəsi (istifadəçi tarixləri seçəcək).
+
+## Phase 2 — Backend (FastAPI)
+
+### Görülən
+- `backend/market/series.py`: istənilən TF-i verir — sync olunubsa OANDA-nın öz şamı, yoxsa ən böyük uyğun aşağı TF-dən resample (M3/M30 ← M1, H2 ← H1). Resample olunmuş son şam bitməyibsə `complete=false`. Sync aralığından əvvəl başlayan yarımçıq şam verilmir.
+- `backend/api/`: `GET /api/health`, `/api/instruments`, `/api/candles`, `/api/indicators`. Pydantic cavab modelləri, aydın 400/404/422 xətaları, CORS (`CORS_ORIGINS`, default localhost:3100/5173).
+- `backend/indicators/registry.py`: modul reyestri (hələ boşdur) və ümumi çıxış obyekti. Hər obyektdə `created_at` / `removed_at` var — replay üçün "T anında nə görünürdü" sualına cavab verir.
+
+### Endpoint-lər
+| Endpoint | Parametrlər | Qeyd |
+|---|---|---|
+| `GET /api/instruments` | `price` | alətlər, partnyorlar (Pine adları ilə), indi verilə bilən TF-lər, saxlanılan seriyalar |
+| `GET /api/candles` | `instrument, tf, from?, to?, limit≤5000, price` | `from` yoxdursa: `to`-dan əvvəlki son `limit` şam. Sola scroll: `to=<ən köhnə şamın vaxtı>`, `has_more` |
+| `GET /api/indicators` | `instrument, tf, from, to, modules?, partners?` | modullar Phase 4-də; indi naməlum modul → 400 |
+
+Vaxtlar hər yerdə UTC epoch saniyə (şamın açılış vaxtı); NY/Bakı göstərilməsi frontend-dədir.
+
+### Test
+- `py -3 -m unittest discover -s tests -v` → 24 test keçir (resample + API, sintetik data).
+- Real HTTP smoke: uvicorn qalxır, `/docs` 200, CORS başlığı gəlir, datasız şam sorğusu 404.
+
+### İşə salma
+```
+py -3 -m uvicorn api.main:app --reload --port 8001     # backend/ qovluğundan
+```
+
+## Phase 3 — Frontend (chart viewer)
+
+### Görülən
+- `frontend/`: React 18.3 + TS 5.9 + Vite 7.3, antd 5.29 (dark theme), Redux Toolkit + redux-persist, react-query 3, react-router 6, **React-JSS**, framer-motion 12, lightweight-charts **5.3.0** (Apache-2.0).
+- Dizayn: tünd "trading terminal", Inter + JetBrains Mono, glass panellər, sol dock (Qrafik / Replay·tezliklə / Ssenarilər·tezliklə / dil), sürüşən seçim "pill"-ləri, yavaş hərəkət edən fon, `prefers-reduced-motion` dəstəyi.
+- Qrafik səhifəsi: alət (Gold / Nasdaq 100), TF (M1…W; datası olmayan TF deaktiv), partnyor (Pine adları ilə + "Tək qrafik"), vaxt zonası (NY default / Bakı / UTC), sinxron açarı.
+- İki panel yan-yana: vaxt oxu + crosshair sinxron (göstərici altında olan qrafik aparır), OHLC legend (hover və ya son şam), "formalaşır" işarəsi, mənbə nişanı (OANDA H1 / M1-dən qurulub), sola scroll → köhnə şamlar avtomatik yüklənir.
+- Vaxt zonası yalnız göstərmədir: şamlar qrafikə verilərkən zona offset-i qədər sürüşdürülür, data/məntiq UTC qalır.
+- Lisenziya: `attributionLogo: true` + `frontend/NOTICE` + aşağıda TradingView linki.
+
+### Test
+- `npx tsc -b` təmiz, `vite build` uğurlu (əsas bundle 817 KB — sonra bölünə bilər).
+- Brauzer yoxlaması (Edge + Playwright, **sintetik** random-walk data, scratchpad DB):
+  - H1/M15/M1 qrafiklər çəkilir, M1-dən resample işləyir;
+  - hover zamanı hər iki legend eyni vaxtı göstərir (sinxron);
+  - M1-də sola scroll → `to=` ilə səhifə-səhifə yüklənmə (hər iki panel);
+  - NAS100 (data yox) → "Data hələ yoxdur" + sync komandası;
+  - mobil 390px: üfüqi overflow 0, dock aşağıda;
+  - konsolda yalnız gözlənilən 404 (data olmayan seriya).
+- Tapılıb düzəldilən buglar: SQLite thread xətası (FastAPI dependency/endpoint ayrı thread), TF dəyişəndə legend çökməsi, legend-in görünməməsi, partnyor legend-inin sinxron olmaması, qlobal şriftin itməsi.
+
+### İşə salma
+```
+cd backend;  py -3 -m uvicorn api.main:app --reload --port 8001
+cd frontend; npm run dev          # http://localhost:3100 (/api → 8001 proxy)
+```
+
+## Phase 4 (1-ci hissə) — SD + SMT-F portu
+
+### Görülən
+- `backend/indicators/sd.py` — Core HTF overlay SD (Pine `f_drawHtfGroup` 563-594). Default HTF 4H. Tooltip Pine-dakı kimi: `"4H SD — Copper"`.
+- `backend/indicators/smt_fill.py` — SMT-F (Pine `f_processSmtTF` 700-889 + çağırış 1542), qrafik TF-ində bar-bar. Default-lar Pine-dakı kimi: "Cari qrafik", maxGaps 50, boxExt 10, FVG-yox söndürülüb, 15m-dən aşağıda gizli, son min(2000 bar, 90 gün).
+- `backend/indicators/common.py` — `request.security(lookahead_off)` tarixi semantikası: qrafik barının sonunda BAĞLANMIŞ son bar.
+- API: `/api/indicators?modules=sd,smt_fill&sd_tf=H4&smtf_tf=chart&smtf_no_fvg_as_div=false&partners=...`.
+- Frontend: indikator paneli (SD + TF seçimi, SMT-F, partnyor açarları), SD → qrafik markerləri, SMT-F → qutu + 50% xətti + etiket (custom primitive), legend-də SD tooltip-i. Rənglər Pine-dakı kimi (red/green, blue/orange).
+- Qrafikdə yalnız son barda hələ görünən obyektlər (`removed_at = null`) çəkilir — TradingView-un göstərdiyi kimi.
+
+### Test
+- `tests/test_indicators.py`: əl ilə qurulmuş barlar (SD: bütün partnyorlar / partnyor açarı / partnyor datası yox; SMT-F: qutunun yaranıb gizlənməsi, FVG-yox ayarı, 15m-dən aşağı). Cəmi 30 backend testi keçir.
+- Brauzer (sintetik korrelyasiyalı data, native TF-lər də yazılıb): H1/M15-də SD nöqtələri və SMT-F qutuları çəkilir; indikator sorğusu H1 ~0.2s, M15 ~0.6s.
+- **Real TradingView parity hələ yoxlanmayıb** (real OANDA datası yoxdur).
+
+### Pine-dan bilərəkdən fərqlər (parity zamanı yoxlanacaq)
+- SD: Pine yalnız son 4 HTF şamını sağda sintetik şamlar kimi çəkir; burada hər bağlanmış HTF şamının SD-si qrafikdə high/low-un yarandığı barda göstərilir.
+- SD: formalaşan (canlı) HTF şamının SD-si hələ yoxdur (Pine onu canlı göstərir).
+- SD: partnyor şamı vaxta görə (həmin anda bağlanmış son şam) götürülür; Pine massivləri mövqeyə görə düzür — yalnız partnyorda şam çatışmayanda fərqlənə bilər.
+- SMT-F: qutunun sağ kənarı son vəziyyətdir (replay-də T anına görə yenidən hesablanmalıdır).
+
+## Açıq suallar
+- TradingView-dakı OANDA qrafiki mid, yoxsa bid göstərir?
+- NAS100/SPX500/US30 üçün TradingView H4 sərhədləri: 17:00 NY roll, yoxsa başqa?
+- Pine forex partnyorlarını prefikssiz yazır (`GBPUSD`) — v1-ə aid deyil (yalnız metal/index).
+
+## Bilinən uyğunsuzluqlar
+- (real data ilə parity aparılmayıb)
+
+## Qeyd
+- Frontend dev portu 3100-dür (3000-də kompüterdə başqa tətbiq işləyir).

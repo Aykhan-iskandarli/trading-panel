@@ -1,0 +1,40 @@
+{
+  "name": "trading-panel-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@reduxjs/toolkit": "2.14.0",
+    "antd": "5.29.3",
+    "axios": "1.21.1",
+    "classnames": "2.5.1",
+    "framer-motion": "12.43.0",
+    "lightweight-charts": "5.3.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-jss": "10.10.0",
+    "react-query": "3.39.3",
+    "react-redux": "9.3.1",
+    "react-router-dom": "6.30.6",
+    "react-toastify": "11.2.0",
+    "redux-persist": "6.0.0",
+    "reflect-metadata": "0.2.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "@types/react": "18.3.31",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "5.2.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

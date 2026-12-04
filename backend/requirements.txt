@@ -1,0 +1,7 @@
+# Versions already installed on this machine (nothing new was installed for Phase 1-2).
+requests>=2.32,<3
+fastapi>=0.141,<1
+uvicorn[standard]>=0.52,<1
+pydantic>=2.13,<3
+# tests (fastapi.testclient)
+httpx>=0.28,<1
