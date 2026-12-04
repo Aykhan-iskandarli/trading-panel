@@ -98,7 +98,18 @@ npm start            # kök qovluqdan: API (http://127.0.0.1:8001) + qrafik (htt
 - **Ayrıca işə salmaq:** `npm run api` (yalnız backend), `npm run web` (yalnız qrafik).
 - **Portlar və Python:** `API_PORT`, `WEB_PORT`, `PYTHON` dəyişənləri ilə dəyişdirilir (default: `py -3` Windows-da).
 
-### İlk quraşdırma və data
+### Data yükləmə (panel)
+
+Sol dock-da **Data** səhifəsi var:
+
+1. **OANDA bağlantısı.** Token-i bir dəfə daxil et, demo və ya real hesabı seç. Token yalnız bu kompüterdə saxlanılır və geri göstərilmir.
+2. **Datanı yüklə.** Alətləri (qızıl və Nasdaq qrupları), TF-ləri və gün sayını seç, ya da hazır presetlərdən birini götür: **Sınaq** (3 gün, H1) və ya **Tam** (2 il, bütün TF-lər). Sonra "Yükləməyə başla".
+3. **İrəliləyiş.** Hər seriya üçün canlı göstərilir. "Dayandır" ilə saxlamaq olar, o ana qədər yüklənən qalır. Yükləmə yalnız çatışmayan hissəni çəkir.
+4. **Saxlanılan data cədvəli.** "Qrafikdə aç" düyməsi seçilmiş seriyanı qrafikdə açır.
+
+Yükləmə bitəndə qrafik avtomatik yenilənir.
+
+### İlk quraşdırma və data (komanda sətri)
 
 ```bash
 # 1) Backend paketləri (bir dəfə)

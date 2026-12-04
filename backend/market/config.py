@@ -51,6 +51,35 @@ class OandaSettings:
         return "https://api-fxpractice.oanda.com"
 
 
+ENV_PATH = BACKEND_DIR / ".env"
+_OANDA_KEYS = ("OANDA_API_TOKEN", "OANDA_ENVIRONMENT")
+
+
+def oanda_status() -> dict[str, object]:
+    """What the UI may know: whether a token is set and for which environment — never the token."""
+    return {
+        "configured": bool(os.environ.get("OANDA_API_TOKEN", "").strip()),
+        "environment": os.environ.get("OANDA_ENVIRONMENT", "practice").strip().lower() or "practice",
+    }
+
+
+def save_oanda_settings(token: str, environment: str, path: Path | None = None) -> None:
+    """Store the token in backend/.env (git-ignored) and use it right away. Other lines are kept."""
+    token = token.strip()
+    environment = environment.strip().lower()
+    if not token or any(c in token for c in "\r\n= "):
+        raise ValueError("the token must be one line without spaces or '='")
+    if environment not in ("practice", "live"):
+        raise ValueError("environment must be 'practice' or 'live'")
+    target = path or ENV_PATH
+    lines = target.read_text(encoding="utf-8").splitlines() if target.is_file() else []
+    kept = [ln for ln in lines if ln.split("=", 1)[0].strip() not in _OANDA_KEYS]
+    kept += [f"OANDA_API_TOKEN={token}", f"OANDA_ENVIRONMENT={environment}"]
+    target.write_text("\n".join(kept) + "\n", encoding="utf-8")
+    os.environ["OANDA_API_TOKEN"] = token
+    os.environ["OANDA_ENVIRONMENT"] = environment
+
+
 def oanda_settings() -> OandaSettings:
     token = os.environ.get("OANDA_API_TOKEN", "").strip()
     if not token:

@@ -3,4 +3,8 @@ export const API = {
     instruments: '/api/instruments',
     candles: '/api/candles',
     indicators: '/api/indicators',
+    marketStatus: '/api/market/status',
+    marketToken: '/api/market/token',
+    marketSync: '/api/market/sync',
+    marketSyncCancel: '/api/market/sync/cancel',
 };

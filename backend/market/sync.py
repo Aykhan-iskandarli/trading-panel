@@ -32,8 +32,13 @@ def fmt_ny(t: int) -> str:
 
 
 def sync_series(client: OandaClient, store: Store, instrument: str, tf: str, price: str,
-                want_start: int, now: int, log: Callable[[str], None]) -> int:
-    """Make the store cover [want_start, now) for one series. Returns bars written."""
+                want_start: int, now: int, log: Callable[[str], None],
+                progress: Callable[[int, int], None] | None = None) -> int:
+    """Make the store cover [want_start, now) for one series. Returns bars written.
+
+    `progress(written, last_bar_time)` runs after every stored page; it may raise to stop the sync
+    (everything stored so far is kept and the coverage stays consistent).
+    """
     step = tf_seconds(tf)
     written = 0
 
@@ -44,6 +49,8 @@ def sync_series(client: OandaClient, store: Store, instrument: str, tf: str, pri
             log(f"  {instrument:<11} {tf:<3} +{len(page):>5}  up to {fmt_ny(page[-1].time)}")
             if on_page:
                 on_page(page[-1])
+            if progress:
+                progress(written, page[-1].time)
 
     cov = store.coverage(instrument, tf, price)
     if cov is None:

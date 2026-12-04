@@ -13,11 +13,13 @@ import CandlesIcon from 'assets/images/icons/candles.icon';
 import ReplayIcon from 'assets/images/icons/replay.icon';
 import TargetIcon from 'assets/images/icons/target.icon';
 import GlobeIcon from 'assets/images/icons/globe.icon';
+import DatabaseIcon from 'assets/images/icons/database.icon';
 import {useDockStyles} from './dock.style';
 import {IDockItem} from './dock';
 
 const ITEMS: IDockItem[] = [
     {key: 'chart', labelKey: 'nav_chart', icon: <CandlesIcon size={21}/>, route: Routes.chart},
+    {key: 'data', labelKey: 'nav_data', icon: <DatabaseIcon size={21}/>, route: Routes.data},
     {key: 'replay', labelKey: 'nav_replay', icon: <ReplayIcon size={21}/>},
     {key: 'scenarios', labelKey: 'nav_scenarios', icon: <TargetIcon size={21}/>},
 ];

@@ -6,6 +6,7 @@ import NotFoundComponent from 'core/layouts/error/not-found/not-found.component'
 import {Routes} from './routes';
 
 const ChartComponent = lazy(() => import('pages/chart/chart.component'));
+const DataComponent = lazy(() => import('pages/data/data.component'));
 
 const router = createBrowserRouter([
     {
@@ -18,6 +19,10 @@ const router = createBrowserRouter([
             {
                 path: Routes.chart,
                 element: <Suspense fallback={<LoaderComponent/>}><ChartComponent/></Suspense>,
+            },
+            {
+                path: Routes.data,
+                element: <Suspense fallback={<LoaderComponent/>}><DataComponent/></Suspense>,
             },
             {
                 path: '*',

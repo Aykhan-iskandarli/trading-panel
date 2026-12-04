@@ -5,15 +5,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from market.config import cors_origins
 
 from .routes import router
+from .routes_market import router as market_router
 
 app = FastAPI(title="Trading Panel API", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins(),
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST", "PUT"],
     allow_headers=["*"],
 )
 app.include_router(router)
+app.include_router(market_router)
 
 
 @app.get("/api/health")
