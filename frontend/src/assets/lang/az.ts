@@ -25,6 +25,11 @@ export const az: ITranslation = {
 
     indicators: 'İndikator',
     ind_loading: 'İndikatorlar hesablanır…',
+    ind_ssmt_90m: '90 dəq',
+    ind_ssmt_daily: 'Günlük',
+    ind_ssmt_mode: 'SSMT dövrü',
+    ind_ssmt_below_1h: 'SSMT yalnız 1H-dan kiçik qrafikdə (indikatordakı kimi)',
+    ind_smt_swing_tfs: 'SMT yalnız 15m / 1H / 4H qrafikdə (indikatordakı kimi)',
     ind_partners: 'Partnyorlar',
     ind_tf_chart: 'Qrafik',
     ind_sd_tf: 'SD timeframe',

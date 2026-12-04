@@ -11,6 +11,7 @@ const initialState: IState = {
     syncCharts: true,
     modules: ['sd', 'smt_fill'],
     sdTf: 'H4',               // Pine: "HTF Timeframe" default 4H
+    ssmtMode: '90m',          // Pine: "Cycle növü" default "90 Dəqiqə"
     partnersOff: [],          // Pine: all partners on
 };
 
@@ -43,6 +44,9 @@ export const rootSlice = createSlice({
         setSdTf: (state: IState, action: PayloadAction<string>) => {
             state.sdTf = action.payload;
         },
+        setSsmtMode: (state: IState, action: PayloadAction<string>) => {
+            state.ssmtMode = action.payload;
+        },
         togglePartnerOff: (state: IState, action: PayloadAction<string>) => {
             const off = state.partnersOff.includes(action.payload);
             state.partnersOff = off
@@ -58,6 +62,7 @@ export const rootSlice = createSlice({
                 state.modules = saved.modules ?? initialState.modules;
                 state.sdTf = saved.sdTf ?? initialState.sdTf;
                 state.partnersOff = saved.partnersOff ?? [];
+                state.ssmtMode = saved.ssmtMode ?? initialState.ssmtMode;
             }
         });
     },
@@ -65,6 +70,6 @@ export const rootSlice = createSlice({
 
 export const {
     setLang, setTimeZone, setInstrument, setTimeframe, setPartner, setSyncCharts, toggleModule, setSdTf,
-    togglePartnerOff,
+    setSsmtMode, togglePartnerOff,
 } = rootSlice.actions;
 export default rootSlice.reducer;

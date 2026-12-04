@@ -31,6 +31,8 @@ class IndicatorObject:
     partners: tuple[str, ...] = field(default_factory=tuple)  # partner instruments that caused it
     removed_at: int | None = None
     anchor_time: int | None = None   # bar of the REQUESTED chart timeframe to pin a marker to
+    price_end: float | None = None   # type "line": the line runs (time_start, price) -> (time_end, price_end)
+    dashed: bool = False             # type "line": Pine line.style_dashed
 
 
 @dataclass(frozen=True)

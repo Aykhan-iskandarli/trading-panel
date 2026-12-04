@@ -25,6 +25,11 @@ export const en: ITranslation = {
 
     indicators: 'Indicator',
     ind_loading: 'Computing indicators…',
+    ind_ssmt_90m: '90 min',
+    ind_ssmt_daily: 'Daily',
+    ind_ssmt_mode: 'SSMT cycle',
+    ind_ssmt_below_1h: 'SSMT only below 1H (as in the indicator)',
+    ind_smt_swing_tfs: 'SMT only on 15m / 1H / 4H (as in the indicator)',
     ind_partners: 'Partners',
     ind_tf_chart: 'Chart',
     ind_sd_tf: 'SD timeframe',

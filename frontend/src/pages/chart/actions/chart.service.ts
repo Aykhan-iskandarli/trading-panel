@@ -26,7 +26,7 @@ export const getCandles = ({instrument, tf, to, limit}: IGetCandlesParams): Prom
 };
 
 // GET — ported ZEN indicator objects (SD markers, SMT-F boxes, ...) for [from, to)
-export const getIndicators = ({instrument, tf, from, to, modules, partners, sdTf}: IGetIndicatorsParams):
+export const getIndicators = ({instrument, tf, from, to, modules, partners, sdTf, ssmtMode}: IGetIndicatorsParams):
     Promise<IndicatorsResultModel> => {
     return axiosSilentConfig.get(API.indicators, {
         params: {
@@ -37,6 +37,7 @@ export const getIndicators = ({instrument, tf, from, to, modules, partners, sdTf
             modules: modules.join(','),
             partners: partners.length ? partners.join(',') : 'none',
             sd_tf: sdTf,
+            ssmt_mode: ssmtMode,
         },
     }).then((res) => new IndicatorsResultModel(res.data));
 };

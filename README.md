@@ -16,7 +16,7 @@ Qrup üçün **mini TradingView**: OANDA datası üzərində qrafik və onun üs
 | 1 | Data qatı: OANDA client, SQLite store, resample, sync, validate | ✅ kod hazırdır · ⏳ **real sync hələ işə salınmayıb** |
 | 2 | Backend (FastAPI): instruments, candles, indicators | ✅ |
 | 3 | Frontend: chart viewer | ✅ |
-| 4 | İndikatorun Python portu + overlay-lər | 🟡 **SD və SMT-F hazırdır**; SSMT, SMT (Swing) və qalanları növbədədir |
+| 4 | İndikatorun Python portu + overlay-lər | 🟡 **SD, SMT-F, SSMT, SMT (Swing) hazırdır**; 5AM/9AM modelləri və DFR növbədədir |
 | 5 | TradingView ilə parity testləri | ⏳ real data lazımdır |
 | sonra | Replay rejimi, təlim oyunu, ssenarilər | v1-dən kənar |
 

@@ -7,6 +7,7 @@ import {
     setInstrument,
     setPartner,
     setSdTf,
+    setSsmtMode,
     setSyncCharts,
     setTimeframe,
     setTimeZone,
@@ -35,6 +36,7 @@ function ChartComponent() {
     const syncCharts = useStore('syncCharts');
     const modules = useStore('modules');
     const sdTf = useStore('sdTf');
+    const ssmtMode = useStore('ssmtMode');
     const partnersOff = useStore('partnersOff');
 
     const {data: catalog, isLoading, isError, refetch} = useGetInstruments();
@@ -54,11 +56,12 @@ function ChartComponent() {
         () => ({
             modules,
             sdTf,
+            ssmtMode,
             partners: (instrument?.partners ?? [])
                 .map((p) => p.instrument ?? '')
                 .filter((id) => id && !partnersOff.includes(id)),
         }),
-        [modules, sdTf, instrument, partnersOff],
+        [modules, sdTf, ssmtMode, instrument, partnersOff],
     );
 
     // A persisted choice that no longer exists (renamed instrument, partner of another main): repair it.
@@ -124,6 +127,13 @@ function ChartComponent() {
         [dispatch],
     );
 
+    const handleSsmtModeChange = useCallback(
+        (mode: string) => {
+            dispatch(setSsmtMode(mode));
+        },
+        [dispatch],
+    );
+
     const handleTogglePartner = useCallback(
         (id: string) => {
             dispatch(togglePartnerOff(id));
@@ -159,11 +169,13 @@ function ChartComponent() {
                     <IndicatorBarComponent
                         modules={modules}
                         sdTf={sdTf}
+                        ssmtMode={ssmtMode}
                         chartTf={timeframe}
                         partners={instrument.partners}
                         partnersOff={partnersOff}
                         onToggleModule={handleToggleModule}
                         onSdTfChange={handleSdTfChange}
+                        onSsmtModeChange={handleSsmtModeChange}
                         onTogglePartner={handleTogglePartner}
                     />
                 )

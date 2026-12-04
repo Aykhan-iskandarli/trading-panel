@@ -68,6 +68,8 @@ class IndicatorObjectOut(BaseModel):
     partners: list[str]
     removed_at: int | None
     anchor_time: int | None
+    price_end: float | None
+    dashed: bool
 
 
 class IndicatorsOut(BaseModel):

@@ -112,6 +112,22 @@ cd frontend; npm run dev          # http://localhost:3100 (/api → 8001 proxy)
 - SD: partnyor şamı vaxta görə (həmin anda bağlanmış son şam) götürülür; Pine massivləri mövqeyə görə düzür — yalnız partnyorda şam çatışmayanda fərqlənə bilər.
 - SMT-F: qutunun sağ kənarı son vəziyyətdir (replay-də T anına görə yenidən hesablanmalıdır).
 
+## Phase 4 (2-ci hissə) — SSMT + SMT (Swing)
+
+### Görülən
+- `backend/indicators/ssmt.py` — SSMT (Pine 897-1240): "90 Dəqiqə" (default) və "Günlük (6 saat)" rejimləri; NY 18:00-dan saniyə ilə Q indeksi; bitmiş Q əvvəlki Q ilə (ardıcıl), `ssmtCrossSess` Pine-dakı kimi sabit true (Q4→Q1 də); canlı "(canlı)" işarəsi; Q qutuları; son 10 işarə/qutu; sessiya filtri; simmetrik rejim. Yalnız 1H-dan kiçik qrafikdə, son 1500 bar. **Micro 22.5 dəq port olunmayıb** (qərar).
+- `backend/indicators/smt_swing.py` — SMT (Swing) (Pine 2173-2730): təsdiqlənmiş zəncir (`zs_divergence`, ehtiyat yoxlama ilə), güzgü zəncir (`zs_divAlt`, əsas zəncir 2·zsLen+1 bar sakit olanda), canlı simmetrik cüt yoxlaması (`f_zsPair`/`f_zsLive`). Hər Pine çağırış yerinin öz state-i. Yalnız 15m/1H/4H, son 2000 bar, son 100 etiket.
+- API: `ssmt_mode`, `ssmt_session`, `ssmt_symmetric`; çıxış obyektinə `price_end` və `dashed` (maili/kəsik xətlər üçün).
+- Frontend: SSMT (90 dəq / Günlük seçimi) və SMT çipləri, TF məhdudiyyəti xəbərdarlıqları; Q qutuları Pine rəngləri ilə, SSMT ▲/▼ + kəsik səviyyə xətti, SMT xətləri + partnyor adı ilə etiket; ümumi overlay primitive (qutu + xətt).
+
+### Test
+- `tests/test_ssmt.py` (Q indeksi 90 dəq/günlük/qış, bitmiş Q siqnalı, canlı siqnalın yaranıb silinməsi, Q qutuları, simmetrik etiket, 1H-də heç nə), `tests/test_smt_swing.py` (pivot qaydası, bearish/bullish təsdiqlənmiş, eyni istiqamət = SMT yox, çox uzaq swing-lər, TF məhdudiyyəti). Cəmi 46 backend testi keçir.
+- Brauzer (sintetik data): M15-də bütün 4 modul birlikdə çəkilir, konsolda səhv yoxdur.
+
+### Yoxlanmalı fərziyyə
+- `ta.pivothigh/pivotlow` bərabər dəyərlərdə: solda ciddi, sağda bərabər icazəli götürülüb (bərabər tepələrdə soldakı pivot). Real parity-də yoxlanmalıdır.
+- SMT (Swing) xətləri: Pine-da bütün skript üçün `max_lines_count=500` limiti var (köhnə xətlər avtomatik silinir) — burada tətbiq olunmayıb.
+
 ## Açıq suallar
 - TradingView-dakı OANDA qrafiki mid, yoxsa bid göstərir?
 - NAS100/SPX500/US30 üçün TradingView H4 sərhədləri: 17:00 NY roll, yoxsa başqa?

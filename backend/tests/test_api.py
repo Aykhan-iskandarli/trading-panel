@@ -135,7 +135,7 @@ class ApiTests(unittest.TestCase):
 
     def test_indicator_errors(self) -> None:
         window = {"from": START, "to": START + 86400}
-        r = self.get("/api/indicators", instrument="XAU_USD", tf="H1", modules="ssmt", **window)
+        r = self.get("/api/indicators", instrument="XAU_USD", tf="H1", modules="dfr", **window)
         self.assertEqual(r.status_code, 400)
         self.assertIn("not yet ported", r.json()["detail"])
         r = self.get("/api/indicators", instrument="XAU_USD", tf="H1", partners="SPX500_USD", **window)

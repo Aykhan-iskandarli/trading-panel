@@ -11,18 +11,30 @@ import {IIndicatorBar} from './indicator-bar';
 
 const SD_TFS = ['chart', 'H1', 'H4', 'D'];
 const SMTF_MIN_SECONDS = 900;   // Pine smtHideSub15
+const SSMT_MAX_SECONDS = 3600;  // Pine: SSMT only below 1H
+const SMT_SWING_TFS = ['M15', 'H1', 'H4'];   // Pine zsTfOk
+const SSMT_MODES = ['90m', 'daily'];
 
 function IndicatorBarComponent({
-    modules, sdTf, chartTf, partners, partnersOff, onToggleModule, onSdTfChange, onTogglePartner,
+    modules, sdTf, ssmtMode, chartTf, partners, partnersOff, onToggleModule, onSdTfChange, onSsmtModeChange,
+    onTogglePartner,
 }: IIndicatorBar) {
 
     const translate = useLocalization();
     const classes = useIndicatorBarStyles();
     const sdOn = modules.includes('sd');
     const smtOn = modules.includes('smt_fill');
+    const ssmtOn = modules.includes('ssmt');
+    const swingOn = modules.includes('smt_swing');
+    const chartSeconds = TF_SECONDS[chartTf] ?? 0;
 
     const sdTfOptions = useMemo<IPillOption[]>(
         () => SD_TFS.map((tf) => ({value: tf, label: tf === 'chart' ? translate('ind_tf_chart') : tf})),
+        [translate],
+    );
+
+    const ssmtModeOptions = useMemo<IPillOption[]>(
+        () => SSMT_MODES.map((m) => ({value: m, label: translate(`ind_ssmt_${m}`)})),
         [translate],
     );
 
@@ -82,8 +94,42 @@ function IndicatorBarComponent({
                 <span className={classNames(classes.dot, {[classes.smtDot]: smtOn})}/>
                 SMT-F
             </button>
-            {smtOn && (TF_SECONDS[chartTf] ?? 0) < SMTF_MIN_SECONDS
+            {smtOn && chartSeconds < SMTF_MIN_SECONDS
                 ? <span className={classes.hint}>{translate('ind_smtf_sub15')}</span>
+                : null}
+
+            <button type='button' className={classNames(classes.chip, {[classes.chipOn]: ssmtOn})}
+                    aria-pressed={ssmtOn} data-module='ssmt' onClick={handleModuleClick}>
+                <span className={classNames(classes.dot, {[classes.ssmtDot]: ssmtOn})}/>
+                SSMT
+            </button>
+            <AnimatePresence initial={false}>
+                {ssmtOn
+                    ? (
+                        <motion.span
+                            key='ssmt-mode'
+                            initial={{opacity: 0, width: 0}}
+                            animate={{opacity: 1, width: 'auto'}}
+                            exit={{opacity: 0, width: 0}}
+                            style={{overflow: 'hidden', display: 'inline-flex'}}
+                        >
+                            <PillGroupComponent options={ssmtModeOptions} value={ssmtMode} onChange={onSsmtModeChange}
+                                                layoutId='indicator-ssmt-mode' ariaLabel={translate('ind_ssmt_mode')}/>
+                        </motion.span>
+                    )
+                    : null}
+            </AnimatePresence>
+            {ssmtOn && chartSeconds >= SSMT_MAX_SECONDS
+                ? <span className={classes.hint}>{translate('ind_ssmt_below_1h')}</span>
+                : null}
+
+            <button type='button' className={classNames(classes.chip, {[classes.chipOn]: swingOn})}
+                    aria-pressed={swingOn} data-module='smt_swing' onClick={handleModuleClick}>
+                <span className={classNames(classes.dot, {[classes.swingDot]: swingOn})}/>
+                SMT
+            </button>
+            {swingOn && !SMT_SWING_TFS.includes(chartTf)
+                ? <span className={classes.hint}>{translate('ind_smt_swing_tfs')}</span>
                 : null}
 
             <span className={classes.divider} aria-hidden='true'/>

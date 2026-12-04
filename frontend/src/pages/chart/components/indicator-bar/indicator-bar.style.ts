@@ -70,6 +70,14 @@ export const useIndicatorBarStyles = createUseStyles({
         background: `linear-gradient(135deg, ${colors.smtBullLine} 50%, ${colors.smtBearLine} 50%)`,
         boxShadow: `0 0 10px ${colors.cyanSoft}`,
     },
+    ssmtDot: {
+        borderRadius: rem(2),
+        background: `linear-gradient(90deg, ${colors.smtBearLine} 25%, ${colors.ssmtBull} 25% 50%, ${colors.textDim} 50% 75%, #9C27B0 75%)`,
+    },
+    swingDot: {
+        background: `linear-gradient(135deg, ${colors.smtSwingBear} 50%, ${colors.smtSwingBull} 50%)`,
+        boxShadow: `0 0 10px ${colors.accentSoft}`,
+    },
     partnerDot: {
         background: colors.cyan,
         boxShadow: `0 0 10px ${colors.cyanSoft}`,

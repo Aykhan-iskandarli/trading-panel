@@ -31,6 +31,18 @@ const colors = {
     smtBullLine: '#2196F3',
     smtBearFill: 'rgba(255, 152, 0, 0.12)',    // color.new(color.orange, 88)
     smtBearLine: '#FF9800',
+    // SSMT: Q1 orange, Q2 teal, Q3 gray, Q4 purple at 85% transparency; marks lime / red
+    ssmtQ1: 'rgba(255, 152, 0, 0.15)',
+    ssmtQ2: 'rgba(8, 153, 129, 0.15)',
+    ssmtQ3: 'rgba(120, 123, 134, 0.15)',
+    ssmtQ4: 'rgba(156, 39, 176, 0.15)',
+    ssmtBorder: 'rgba(120, 123, 134, 0.4)',     // color.new(color.gray, 60)
+    ssmtLiveBorder: 'rgba(120, 123, 134, 0.8)', // color.new(color.gray, 20)
+    ssmtBull: '#00E676',                        // color.lime
+    ssmtBear: '#F23645',
+    // SMT (Swing): zsBearCss / zsBullCss
+    smtSwingBear: '#FF1100',
+    smtSwingBull: '#2157F3',
 
     chartGrid: 'rgba(148, 163, 184, 0.06)',
     chartCrosshair: 'rgba(154, 166, 188, 0.55)',

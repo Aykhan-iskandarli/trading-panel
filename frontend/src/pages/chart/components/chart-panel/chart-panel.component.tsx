@@ -11,7 +11,6 @@ import {
     ISeriesMarkersPluginApi,
     LogicalRange,
     MouseEventParams,
-    SeriesMarker,
     Time,
     UTCTimestamp,
 } from 'lightweight-charts';
@@ -27,10 +26,10 @@ import {formatTime, LOCALE_BY_LANG, toChartTime} from 'core/helpers/time-zone';
 import {detectPrecision, formatPercent, formatPrice} from 'core/helpers/price-format';
 import LoaderComponent from 'core/shared/loader/loader.component';
 import useLocalization from 'assets/lang';
-import colors from 'assets/styles/abstracts/color';
 import {useGetCandleHistory, useGetIndicators} from '../../actions/chart.query';
 import {indexAtOrBefore, mergePages, parseSource} from '../../helpers/bars';
-import {BoxesPrimitive, IOverlayBox} from '../../helpers/boxes-primitive';
+import {BoxesPrimitive} from '../../helpers/boxes-primitive';
+import {buildOverlays} from '../../helpers/overlays';
 import {IBar, IGetIndicatorsParams} from '../../chart';
 import OhlcLegendComponent from '../ohlc-legend/ohlc-legend.component';
 import PanelStateComponent from '../panel-state/panel-state.component';
@@ -208,6 +207,7 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
             modules: indicators.modules,
             partners: indicators.partners,
             sdTf: indicators.sdTf,
+            ssmtMode: indicators.ssmtMode,
         };
     }, [indicators, shownBars, shownFor, instrumentId, tf]);
     const {data: overlayData, isFetching: overlaysLoading} = useGetIndicators(indicatorParams);
@@ -221,54 +221,19 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
         return overlayData.objects.filter((o) => o.removedAt === null);
     }, [overlayData, indicators, instrumentId, tf]);
 
-    // SD dots as series markers; SMT-F as boxes. Both in chart (zone-shifted) time.
+    // Everything the ported modules draw, in chart (zone-shifted) time.
+    const shapes = useMemo(() => buildOverlays(overlays, timeZone), [overlays, timeZone]);
     useEffect(() => {
-        const markers: SeriesMarker<Time>[] = overlays
-            .filter((o) => o.module === 'sd' && o.anchorTime !== null)
-            .map((o) => ({
-                time: toChartTime(o.anchorTime as number, timeZone),
-                position: o.side === 'bear' ? 'aboveBar' as const : 'belowBar' as const,
-                shape: 'circle' as const,
-                color: o.side === 'bear' ? colors.sdBear : colors.sdBull,
-                size: 0.8,
-                id: `${o.module}-${o.timeStart}-${o.side}`,
-            }))
-            .sort((a, b) => (a.time as number) - (b.time as number));
-        markersRef.current?.setMarkers(markers);
-
-        const boxes: IOverlayBox[] = overlays
-            .filter((o) => o.module === 'smt_fill' && o.priceTop !== null && o.priceBottom !== null
-                && o.timeStart !== null && o.timeEnd !== null)
-            .map((o) => ({
-                from: toChartTime(o.timeStart as number, timeZone),
-                to: toChartTime(o.timeEnd as number, timeZone),
-                top: o.priceTop as number,
-                bottom: o.priceBottom as number,
-                fill: o.side === 'bull' ? colors.smtBullFill : colors.smtBearFill,
-                line: o.side === 'bull' ? colors.smtBullLine : colors.smtBearLine,
-                label: o.text ?? '',
-                labelColor: colors.text,
-            }));
-        boxesRef.current?.setBoxes(boxes, chartTimesRef.current, TF_SECONDS[tf] ?? 60);
-    }, [overlays, timeZone, tf, shownBars]);
-
-    // Tooltips of the SD dots on each chart bar, for the legend.
-    const notesByBar = useMemo(() => {
-        const map = new Map<number, string[]>();
-        for (const o of overlays) {
-            if (o.module === 'sd' && o.anchorTime !== null && o.tooltip) {
-                map.set(o.anchorTime, [...(map.get(o.anchorTime) ?? []), o.tooltip]);
-            }
-        }
-        return map;
-    }, [overlays]);
+        markersRef.current?.setMarkers(shapes.markers);
+        boxesRef.current?.setShapes(shapes.boxes, shapes.segments, chartTimesRef.current, TF_SECONDS[tf] ?? 60);
+    }, [shapes, tf, shownBars]);
 
     // hoverIndex can briefly point into the previous data set (timeframe switch): fall back to the last bar.
     const shown = shownBars;
     const legendIndex = hoverIndex !== null && hoverIndex >= 0 && hoverIndex < shown.length ? hoverIndex : shown.length - 1;
     const legendBar = shown[legendIndex] ?? null;
     const legendPrev = shown[legendIndex - 1]?.close ?? null;
-    const legendNotes = legendBar ? notesByBar.get(legendBar.time) ?? [] : [];
+    const legendNotes = legendBar ? shapes.notes.get(legendBar.time) ?? [] : [];
 
     const lastBar = bars.length ? bars[bars.length - 1] : null;
     const prevClose = bars.length > 1 ? bars[bars.length - 2].close : null;

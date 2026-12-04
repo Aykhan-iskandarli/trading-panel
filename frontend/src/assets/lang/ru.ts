@@ -25,6 +25,11 @@ export const ru: ITranslation = {
 
     indicators: 'Индикатор',
     ind_loading: 'Индикаторы считаются…',
+    ind_ssmt_90m: '90 мин',
+    ind_ssmt_daily: 'Дневной',
+    ind_ssmt_mode: 'Цикл SSMT',
+    ind_ssmt_below_1h: 'SSMT только ниже 1H (как в индикаторе)',
+    ind_smt_swing_tfs: 'SMT только на 15m / 1H / 4H (как в индикаторе)',
     ind_partners: 'Партнёры',
     ind_tf_chart: 'График',
     ind_sd_tf: 'Таймфрейм SD',

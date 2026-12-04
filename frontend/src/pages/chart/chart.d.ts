@@ -41,7 +41,7 @@ export interface IGetCandlesParams {
 
 export type IChartRole = 'main' | 'partner';
 
-export type IIndicatorModule = 'sd' | 'smt_fill';
+export type IIndicatorModule = 'sd' | 'smt_fill' | 'ssmt' | 'smt_swing';
 
 export interface IIndicatorObject {
     module: string | null;
@@ -58,6 +58,8 @@ export interface IIndicatorObject {
     text: string | null;
     tooltip: string | null;
     partners: string[];
+    priceEnd: number | null;          // line: (timeStart, price) -> (timeEnd, priceEnd)
+    dashed: boolean;
 }
 
 export interface IGetIndicatorsParams {
@@ -68,10 +70,12 @@ export interface IGetIndicatorsParams {
     modules: IIndicatorModule[];
     partners: string[];               // enabled partners; empty = none
     sdTf: string;
+    ssmtMode: string;
 }
 
 export interface IIndicatorSettings {
     modules: IIndicatorModule[];
     partners: string[];
     sdTf: string;
+    ssmtMode: string;
 }

@@ -90,6 +90,10 @@ def indicators(
     sd_tf: Annotated[str, Query(description="SD: HTF timeframe, or 'chart' (Pine default 4H)")] = "H4",
     smtf_tf: Annotated[str, Query(description="SMT-F: timeframe, or 'chart' (Pine default 'Cari qrafik')")] = "chart",
     smtf_no_fvg_as_div: Annotated[bool, Query(description="SMT-F: partner without the gap also counts (Pine default off)")] = False,
+    ssmt_mode: Annotated[Literal["90m", "daily"], Query(description="SSMT cycle (Pine default '90 Dəqiqə')")] = "90m",
+    ssmt_session: Annotated[Literal["all", "asia", "london", "ny_am", "ny_pm"],
+                            Query(description="SSMT session filter, 90m mode only (Pine default 'Hamısı')")] = "all",
+    ssmt_symmetric: Annotated[bool, Query(description="SSMT: symmetric mode (Pine default off)")] = False,
 ) -> IndicatorsOut:
     check_instrument(instrument)
     check_tf(tf)
@@ -114,7 +118,8 @@ def indicators(
 
     request = IndicatorRequest(
         instrument=instrument, tf=tf, start=start, end=end, partners=tuple(chosen),
-        params={"sd_tf": sd_tf, "smtf_tf": smtf_tf, "smtf_no_fvg_as_div": smtf_no_fvg_as_div},
+        params={"sd_tf": sd_tf, "smtf_tf": smtf_tf, "smtf_no_fvg_as_div": smtf_no_fvg_as_div,
+                "ssmt_mode": ssmt_mode, "ssmt_session": ssmt_session, "ssmt_symmetric": ssmt_symmetric},
     )
     objects = [obj for name in wanted for obj in MODULES[name](store, request)]
     return IndicatorsOut(
@@ -122,6 +127,7 @@ def indicators(
         objects=[IndicatorObjectOut(
             module=o.module, type=o.type, time_start=o.time_start, created_at=o.created_at, time_end=o.time_end,
             price=o.price, price_top=o.price_top, price_bottom=o.price_bottom, side=o.side, text=o.text,
-            tooltip=o.tooltip, partners=list(o.partners), removed_at=o.removed_at, anchor_time=o.anchor_time)
+            tooltip=o.tooltip, partners=list(o.partners), removed_at=o.removed_at, anchor_time=o.anchor_time,
+            price_end=o.price_end, dashed=o.dashed)
             for o in objects],
     )

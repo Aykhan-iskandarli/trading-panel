@@ -3,7 +3,7 @@ import {ILang} from 'assets/lang/lang';
 // Display only: every timestamp stays UTC in data and logic; this picks how it is shown.
 export type ITimeZone = 'America/New_York' | 'Asia/Baku' | 'UTC';
 
-export type IIndicatorModuleKey = 'sd' | 'smt_fill';
+export type IIndicatorModuleKey = 'sd' | 'smt_fill' | 'ssmt' | 'smt_swing';
 
 export interface IState {
     lang: ILang;
@@ -14,5 +14,6 @@ export interface IState {
     syncCharts: boolean;
     modules: IIndicatorModuleKey[];    // indicator modules switched on
     sdTf: string;                      // SD HTF ('chart' = the chart's own timeframe)
+    ssmtMode: string;                  // SSMT cycle: '90m' | 'daily'
     partnersOff: string[];             // partner instruments left out of the indicators
 }

@@ -15,6 +15,8 @@ export default class IndicatorObjectModel implements IIndicatorObject {
     public text: string | null = null;
     public tooltip: string | null = null;
     public partners: string[] = [];
+    public priceEnd: number | null = null;
+    public dashed: boolean = false;
 
     constructor(item: any) {
         this._setModule(item);
@@ -31,6 +33,8 @@ export default class IndicatorObjectModel implements IIndicatorObject {
         this._setText(item);
         this._setTooltip(item);
         this._setPartners(item);
+        this._setPriceEnd(item);
+        this._setDashed(item);
     }
 
     private _setModule({module}: any) {
@@ -87,5 +91,13 @@ export default class IndicatorObjectModel implements IIndicatorObject {
 
     private _setPartners({partners}: any) {
         this.partners = partners ?? [];
+    }
+
+    private _setPriceEnd({price_end}: any) {
+        this.priceEnd = price_end ?? null;
+    }
+
+    private _setDashed({dashed}: any) {
+        this.dashed = dashed ?? false;
     }
 }
