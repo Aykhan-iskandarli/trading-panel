@@ -27,7 +27,9 @@ def load_bars(store: Store, instrument: str, tf: str, start: int | None, end: in
         result = get_bars(store, instrument, tf, start=start, end=end, limit=UNLIMITED)
     except NoDataError:
         return []
-    return [b for b in result.bars if b.complete]
+    # A bar that opened before `end` but closes after it was still forming then (an H4 candle seen
+    # from an M15 chart, or replay stopping mid-candle): not known yet.
+    return [b for b in result.bars if b.complete and (end is None or bucket_end(b.time, tf) <= end)]
 
 
 @dataclass

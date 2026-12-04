@@ -9,4 +9,5 @@ export const API = {
     marketSyncCancel: '/api/market/sync/cancel',
     liveStream: '/api/live/stream',
     drawings: '/api/drawings',
+    replayFrames: '/api/replay/frames',
 };

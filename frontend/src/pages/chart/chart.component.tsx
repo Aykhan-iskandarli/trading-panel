@@ -2,6 +2,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {AnimatePresence, motion} from 'framer-motion';
 import classNames from 'classnames';
 import {useDispatch} from 'react-redux';
+import {useSearchParams} from 'react-router-dom';
 import {useStore} from 'store/store.config';
 import {
     setAppearance,
@@ -21,6 +22,8 @@ import LoaderComponent from 'core/shared/loader/loader.component';
 import {useGetInstruments} from './actions/chart.query';
 import {useChartSync} from './helpers/chart-sync';
 import {useDrawings} from './helpers/drawings/use-drawings';
+import {useReplay} from './helpers/use-replay';
+import ReplayBarComponent from './components/replay-bar/replay-bar.component';
 import {IChartAppearance, IDrawingTool} from './helpers/drawings/drawings';
 import DrawingToolbarComponent from './components/drawing-toolbar/drawing-toolbar.component';
 import ChartSettingsComponent from './components/chart-settings/chart-settings.component';
@@ -65,6 +68,65 @@ function ChartComponent() {
         () => instrument?.partners.find((p) => p.instrument === partnerId) ?? null,
         [instrument, partnerId],
     );
+
+    const rp = useReplay(instrument?.id ?? null, timeframe);
+    const replayActive = !!rp.replay || rp.picking;
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    const handleStartPicking = useCallback(() => {
+        setTool('cursor');
+        rp.startPicking();
+    }, [rp]);
+
+    const handleReplayToggle = useCallback(
+        () => (replayActive ? rp.exit() : handleStartPicking()),
+        [replayActive, rp, handleStartPicking],
+    );
+
+    // The dock's Replay button opens the chart with ?replay=1: start by choosing the moment.
+    useEffect(() => {
+        if (searchParams.get('replay') === '1' && instrument) {
+            handleStartPicking();
+            setSearchParams({}, {replace: true});
+        }
+    }, [searchParams, instrument, handleStartPicking, setSearchParams]);
+
+    // A random moment of the synced M1 history (a month in, two days before its end): practice blind.
+    const handleRandom = useCallback(() => {
+        const m1 = instrument?.series.find((x) => x.tf === 'M1');
+        if (!m1?.first || !m1.last) {
+            return;
+        }
+        const lo = m1.first + 30 * 86400;
+        const hi = m1.last - 2 * 86400;
+        if (hi <= lo) {
+            return;
+        }
+        const t = lo + Math.random() * (hi - lo);
+        rp.start(Math.floor(t / 3600) * 3600);
+    }, [instrument, rp]);
+
+    // Shift+Right one step, Shift+Down play / pause (as on TradingView).
+    useEffect(() => {
+        if (!rp.replay) {
+            return undefined;
+        }
+        const onKey = (e: KeyboardEvent) => {
+            const el = e.target as HTMLElement | null;
+            if (!e.shiftKey || e.ctrlKey || e.altKey || (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'))) {
+                return;
+            }
+            if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                rp.step();
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                rp.togglePlay();
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [rp]);
 
     const mainDrawings = useDrawings(instrument?.id ?? '');
     const partnerDrawings = useDrawings(partner?.instrument ?? '');
@@ -238,6 +300,8 @@ function ChartComponent() {
                 onPartnerChange={handlePartnerChange}
                 onTimeZoneChange={handleTimeZoneChange}
                 onSyncToggle={handleSyncToggle}
+                replayActive={replayActive}
+                onReplayToggle={handleReplayToggle}
             />
             {instrument
                 ? (
@@ -297,6 +361,9 @@ function ChartComponent() {
                                 registerSync={registerSync}
                                 indicators={indicatorSettings}
                                 draw={mainDraw}
+                                replay={rp.panel}
+                                picking={rp.picking}
+                                onPick={rp.start}
                             />
                         </motion.div>
                         <AnimatePresence mode='popLayout'>
@@ -319,12 +386,39 @@ function ChartComponent() {
                                             timeZone={timeZone}
                                             registerSync={registerSync}
                                             draw={partnerDraw}
+                                            replay={rp.panel}
+                                            picking={rp.picking}
+                                            onPick={rp.start}
                                         />
                                     </motion.div>
                                 )
                                 : null}
                         </AnimatePresence>
                     </motion.div>
+                    <AnimatePresence>
+                        {replayActive
+                            ? (
+                                <ReplayBarComponent
+                                    key='replay-bar'
+                                    replay={rp.replay}
+                                    picking={rp.picking}
+                                    ended={rp.ended}
+                                    loading={rp.loading}
+                                    tf={timeframe}
+                                    timeZone={timeZone}
+                                    onPickAgain={handleStartPicking}
+                                    onCancelPicking={rp.cancelPicking}
+                                    onStartAt={rp.start}
+                                    onRandom={handleRandom}
+                                    onExit={rp.exit}
+                                    onStep={rp.step}
+                                    onTogglePlay={rp.togglePlay}
+                                    onSpeed={rp.setSpeed}
+                                    onStepSize={rp.setStep}
+                                />
+                            )
+                            : null}
+                    </AnimatePresence>
                     </div>
                 )
                 : null}

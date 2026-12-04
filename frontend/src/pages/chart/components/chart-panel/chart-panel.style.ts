@@ -128,6 +128,21 @@ export const useChartPanelStyles = createUseStyles({
         background: colors.bearSoft,
         color: colors.bear,
     },
+    replay: {
+        background: colors.cyanSoft,
+        color: colors.cyan,
+    },
+    picking: {
+        cursor: 'crosshair',
+    },
+    // Replay start chooser: everything right of this line is hidden once clicked.
+    pickLine: {
+        position: 'absolute',
+        zIndex: 3,
+        width: 0,
+        borderLeft: `2px dashed ${colors.cyan}`,
+        pointerEvents: 'none',
+    },
     roleBadgePartner: {
         background: colors.cyanSoft,
     },

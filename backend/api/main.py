@@ -16,6 +16,7 @@ from .routes import router
 from .routes_drawings import router as drawings_router
 from .routes_live import router as live_router
 from .routes_market import router as market_router
+from .routes_replay import router as replay_router
 
 
 @asynccontextmanager
@@ -41,6 +42,7 @@ app.include_router(router)
 app.include_router(market_router)
 app.include_router(live_router)
 app.include_router(drawings_router)
+app.include_router(replay_router)
 
 
 @app.get("/api/health")

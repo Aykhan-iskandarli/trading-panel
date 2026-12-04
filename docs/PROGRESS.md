@@ -164,6 +164,22 @@ cd frontend; npm run dev          # http://localhost:3100 (/api → 8001 proxy)
 - `tests/test_drawings.py`: yazmaq, siyahı, yeniləmə, silmə və bərpa, hamısını silmə, validasiya. Cəmi 77 backend testi keçir.
 - Brauzer (Edge, real OANDA datası): bütün alətlər siçanla çəkildi (9 obyekt bazaya yazıldı). Trend xətti sürüşdürüldü, Delete ilə silindi, Ctrl+Z ilə qaytarıldı. Səhifə yeniləndikdən sonra hamısı yerindədir. Ağ fon və TradingView şam rəngləri tətbiq olundu. M15-ə keçəndə obyektlər eyni vaxt/qiymətdə qaldı. Konsolda xəta yoxdur.
 
+## Replay (2026-12-04) — kod hazırdır, brauzerdə hələ yoxlanmayıb
+
+### Görülən
+- Backend: `market/replay.py` + `GET /api/replay/frames`. Şam həmişə M1-dən qurulur; hər addımdan sonra formalaşan şam (`frames`), başlanğıcda artıq formalaşan şam (`base`) və gələcəyin başladığı yer (`bucket`) qaytarılır. Səhifə-səhifə (20 000 dəqiqə).
+- İndikator portu (`indicators/common.py::load_bars`): `end`-dən əvvəl açılıb sonra bağlanan şam artıq istifadə olunmur (məs. M15 qrafikdə formalaşan H4). Pine faylına toxunulmayıb.
+- Frontend: toolbar və dock-da Replay düyməsi; başlanğıc qrafikdə kliklə, tarix/saat ilə və ya təsadüfi seçilir. Panel: oynat/dayandır (Shift+↓), addım (Shift+→), sürət 1/3/10/30x, addım ölçüsü M1/M5/M15/H1/H4/şam. TF dəyişəndə replay anı qorunur. Partnyor qrafiki də eyni anda gedir. İndikatorlar yalnız bağlanmış şamlarla hesablanır (oynayarkən ən çoxu 0.8 saniyədə bir sorğu). Replay zamanı canlı axın söndürülür.
+- Ticarət simulyasiyası ayrıca mərhələdir (istifadəçinin qərarı).
+
+### Test
+- `tests/test_replay.py` (4 test). Cəmi 81 backend testi keçir. `tsc -b` təmizdir.
+- Brauzerdə yoxlama hələ aparılmayıb.
+
+## Data: 5 il (2026-12-04)
+- `MAX_DAYS = 1825`. 7 alət × 7 TF yükləndi (2021-12-05-dən). Baza təxminən 1.0 GB-dır.
+- XAG_USD M1 OANDA 504 xətası ilə yarımçıq qaldı (1.26 mln şam, digərlərində ~1.76 mln). Yenidən yüklənməlidir.
+
 ## Açıq suallar
 - TradingView-dakı OANDA qrafiki mid, yoxsa bid göstərir?
 - NAS100/SPX500/US30 üçün TradingView H4 sərhədləri: 17:00 NY roll, yoxsa başqa?

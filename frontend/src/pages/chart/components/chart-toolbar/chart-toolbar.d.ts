@@ -14,4 +14,6 @@ export interface IChartToolbar {
     onPartnerChange: (id: string | null) => void;
     onTimeZoneChange: (tz: ITimeZone) => void;
     onSyncToggle: () => void;
+    replayActive: boolean;             // replay running or its start being chosen
+    onReplayToggle: () => void;
 }

@@ -28,8 +28,9 @@ import {formatTime, LOCALE_BY_LANG, toChartTime} from 'core/helpers/time-zone';
 import {detectPrecision, formatPercent, formatPrice} from 'core/helpers/price-format';
 import LoaderComponent from 'core/shared/loader/loader.component';
 import useLocalization from 'assets/lang';
-import {useGetCandleHistory, useGetIndicators} from '../../actions/chart.query';
+import {useGetCandleHistory, useGetIndicators, useGetReplayFrames} from '../../actions/chart.query';
 import {indexAtOrBefore, mergeBars, mergePages, parseSource} from '../../helpers/bars';
+import {flattenFrames, frameToBar, lastPerCandle, PREFETCH_FRAMES, useThrottled} from '../../helpers/replay';
 import {useLiveFeed} from '../../helpers/live-feed';
 import {ChartMapper} from '../../helpers/drawings/mapper';
 import {DrawingsPrimitive} from '../../helpers/drawings/drawings-primitive';
@@ -48,6 +49,10 @@ import {IChartPanel} from './chart-panel';
 const LIVE_KEEP = 3000;
 // Legend / header refresh while ticks arrive (the candle itself updates on every tick).
 const LIVE_RENDER_MS = 200;
+// More replay frames than this in one move (a jump): redraw everything instead of bar by bar.
+const REPLAY_BATCH = 40;
+// Replay: indicators are asked again no more often than this while the clock runs.
+const REPLAY_INDICATORS_MS = 800;
 
 // Tooltip of an indicator marker, shown while the pointer is on it (as on TradingView).
 interface ITip {
@@ -63,7 +68,9 @@ interface IShown {
     length: number;
 }
 
-function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerSync, indicators, draw}: IChartPanel) {
+function ChartPanelComponent({
+    instrumentId, title, role, tf, timeZone, registerSync, indicators, draw, replay, picking, onPick,
+}: IChartPanel) {
 
     const translate = useLocalization();
     const classes = useChartPanelStyles();
@@ -92,16 +99,46 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
     const [shownFor, setShownFor] = useState('');
     // Bars from the live stream (OANDA's newest candles + ticks), drawn over the stored history.
     const liveRef = useRef<IBar[]>([]);
+    // Replay: which start the frames on the chart belong to, and how many of them are applied.
+    const appliedRef = useRef({key: '', count: 0});
     const [liveVersion, setLiveVersion] = useState(0);
     const [liveState, setLiveState] = useState<ILiveState>('connecting');
     const timeZoneRef = useRef(timeZone);
     timeZoneRef.current = timeZone;
     const renderTimerRef = useRef<number | null>(null);
+    const replayOn = !!replay;
+    const replayOnRef = useRef(replayOn);
+    replayOnRef.current = replayOn;
+    const pickingRef = useRef(picking);
+    pickingRef.current = picking;
+    const onPickRef = useRef(onPick);
+    onPickRef.current = onPick;
+    const [pickX, setPickX] = useState<number | null>(null);
 
     const {data, isLoading, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage} =
-        useGetCandleHistory(instrumentId, tf);
+        useGetCandleHistory(instrumentId, tf, replay?.anchor ?? null);
 
-    const bars = useMemo(() => mergePages(data?.pages ?? []), [data]);
+    // Replay: this chart's own frames from the anchor (the partner's minutes differ from the main's).
+    const {
+        data: replayData,
+        fetchNextPage: fetchMoreFrames,
+        hasNextPage: moreFrames,
+        isFetchingNextPage: fetchingFrames,
+    } = useGetReplayFrames(replay ? instrumentId : null, tf, replay?.step ?? tf, replay?.anchor ?? null);
+    const replayPage0 = replayData?.pages[0];
+    const replayFrames = useMemo(() => flattenFrames(replayData?.pages), [replayData]);
+    const replayKey = replay ? `${instrumentId}|${tf}|${replay.step}|${replay.anchor}` : '';
+
+    // In replay the stored history stops where the candle forming at the start begins.
+    const replayAnchor = replay?.anchor ?? null;
+    const bars = useMemo(() => {
+        const all = mergePages(data?.pages ?? []);
+        if (replayAnchor === null) {
+            return all;
+        }
+        const cut = replayPage0?.bucket ?? replayAnchor - (TF_SECONDS[tf] ?? 60);
+        return all.filter((b) => b.time < cut);
+    }, [data, replayAnchor, replayPage0, tf]);
     const firstPage = data?.pages[0];
     const source = parseSource(firstPage?.source ?? null);
     const precision = useMemo(() => detectPrecision(bars.map((b) => b.close)), [bars]);
@@ -140,10 +177,27 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
                 loadMoreRef.current();
             }
         };
+        // Replay start: the clicked candle is the last one shown.
+        const handleClick = (param: MouseEventParams) => {
+            const time = param.time as number | undefined;
+            if (!pickingRef.current || time === undefined) {
+                return;
+            }
+            const index = indexAtOrBefore(chartTimesRef.current, time);
+            const bar = shownBarsRef.current[index];
+            if (bar) {
+                const next = shownBarsRef.current[index + 1];
+                onPickRef.current(next ? next.time : bar.time + (TF_SECONDS[tfRef.current] ?? 60));
+            }
+        };
         const handleMove = (param: MouseEventParams) => {
             const time = param.time as number | undefined;
             const index = time === undefined ? null : indexAtOrBefore(chartTimesRef.current, time);
             setHoverIndex(index);
+            if (pickingRef.current) {
+                const x = time === undefined ? null : chart.timeScale().timeToCoordinate(time as Time);
+                setPickX(x === null ? null : x);
+            }
             // Marker tooltip: only when the pointer is on the marker above the high / below the low.
             let next: ITip | null = null;
             const bar = index !== null && index >= 0 ? shownBarsRef.current[index] : undefined;
@@ -168,10 +222,12 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
         };
         chart.timeScale().subscribeVisibleLogicalRangeChange(handleRange);
         chart.subscribeCrosshairMove(handleMove);
+        chart.subscribeClick(handleClick);
 
         return () => {
             chart.timeScale().unsubscribeVisibleLogicalRangeChange(handleRange);
             chart.unsubscribeCrosshairMove(handleMove);
+            chart.unsubscribeClick(handleClick);
             chart.remove();
             chartRef.current = null;
             seriesRef.current = null;
@@ -279,11 +335,18 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
         });
     }, [lang]);
 
-    // Another instrument / timeframe: the live bars of the previous one must go.
+    // Another instrument / timeframe / replay start: the live (or replayed) bars of the previous one must go.
     useEffect(() => {
         liveRef.current = [];
+        appliedRef.current = {key: '', count: 0};
         setLiveState('connecting');
-    }, [instrumentId, tf]);
+    }, [instrumentId, tf, replayKey]);
+
+    useEffect(() => {
+        if (!picking) {
+            setPickX(null);
+        }
+    }, [picking]);
 
     // Push bars to the chart. When older bars were prepended, keep the view where it was.
     useEffect(() => {
@@ -292,7 +355,10 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
         if (!chart || !series) {
             return;
         }
-        const key = `${instrumentId}|${tf}|${timeZone}`;
+        if (replayOn && (!firstPage || !replayPage0)) {
+            return;   // replay: wait for both the history and the first frames (no future bar may flash)
+        }
+        const key = `${instrumentId}|${tf}|${timeZone}|${replayAnchor ?? ''}`;
         const points: CandlestickData<UTCTimestamp>[] = [];
         const kept: IBar[] = [];
         for (const bar of mergeBars(bars, liveRef.current)) {
@@ -323,11 +389,11 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
         setShownBars(kept);
         setShownFor(`${instrumentId}|${tf}`);
         setHoverIndex(null);
-    }, [bars, timeZone, precision, instrumentId, tf, liveVersion]);
+    }, [bars, timeZone, precision, instrumentId, tf, liveVersion, replayOn, firstPage, replayPage0, replayAnchor]);
 
     // Live: open the stream once the newest stored bars are here; it fills what came after them.
     const historyLast = firstPage?.bars.length ? firstPage.bars[firstPage.bars.length - 1].time : null;
-    const liveEnabled = !!firstPage && !isError;
+    const liveEnabled = !!firstPage && !isError && !replayOn;
 
     const scheduleRender = useCallback(
         () => {
@@ -348,9 +414,13 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
         }
     }, []);
 
+    // Live: only the newest bars are kept (older ones are stored). Replay: all of them, the history ends
+    // where the replay started.
+    const keepLive = (list: IBar[]) => (replayOnRef.current ? list : list.slice(-LIVE_KEEP));
+
     const handleLiveBars = useCallback(
         (incoming: IBar[]) => {
-            liveRef.current = mergeBars(liveRef.current, incoming).slice(-LIVE_KEEP);
+            liveRef.current = keepLive(mergeBars(liveRef.current, incoming));
             setLiveVersion((v) => v + 1);
         },
         [],
@@ -359,7 +429,7 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
     // One bar changed: update the candle in place (no full redraw on every tick).
     const handleLiveBar = useCallback(
         (bar: IBar) => {
-            liveRef.current = mergeBars(liveRef.current, [bar]).slice(-LIVE_KEEP);
+            liveRef.current = keepLive(mergeBars(liveRef.current, [bar]));
             const series = seriesRef.current;
             if (!series) {
                 return;
@@ -396,22 +466,66 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
         onState: setLiveState,
     });
 
-    // Indicators for exactly the bars on the chart (main panel only).
-    const indicatorParams = useMemo<IGetIndicatorsParams | null>(() => {
+    // Replay: show this chart's frames up to the clock. A few steps update the candles in place;
+    // a jump (or a new start) redraws everything.
+    const replayCursor = replay?.cursor ?? null;
+    useEffect(() => {
+        if (replayCursor === null || !replayPage0) {
+            return;
+        }
+        let full = false;
+        if (appliedRef.current.key !== replayKey) {
+            liveRef.current = replayPage0.base ? [frameToBar(replayPage0.base)] : [];
+            appliedRef.current = {key: replayKey, count: 0};
+            full = true;
+        }
+        let n = appliedRef.current.count;
+        const start = n;
+        while (n < replayFrames.length && replayFrames[n].t <= replayCursor) {
+            n += 1;
+        }
+        appliedRef.current.count = n;
+        const fresh = lastPerCandle(replayFrames.slice(start, n));
+        if (full || fresh.length > REPLAY_BATCH) {
+            liveRef.current = mergeBars(liveRef.current, fresh);
+            setLiveVersion((v) => v + 1);
+        } else {
+            fresh.forEach(handleLiveBar);
+        }
+        if (moreFrames && !fetchingFrames && replayFrames.length - n < PREFETCH_FRAMES) {
+            fetchMoreFrames();
+        }
+    }, [replayCursor, replayKey, replayPage0, replayFrames, handleLiveBar, moreFrames, fetchingFrames, fetchMoreFrames]);
+
+    // Indicators for exactly the bars on the chart (main panel only). Replay: closed candles only,
+    // so nothing is computed from minutes after the clock.
+    const replayTo = useMemo(() => {
+        if (replayCursor === null || !shownBars.length) {
+            return null;
+        }
+        const last = shownBars[shownBars.length - 1];
+        return last.complete ? Math.min(replayCursor, last.time + (TF_SECONDS[tf] ?? 60)) : last.time;
+    }, [replayCursor, shownBars, tf]);
+    const rawIndicatorParams = useMemo<IGetIndicatorsParams | null>(() => {
         if (!indicators || !shownBars.length || shownFor !== `${instrumentId}|${tf}`) {
+            return null;
+        }
+        const to = replayTo ?? shownBars[shownBars.length - 1].time + (TF_SECONDS[tf] ?? 60);
+        if (to <= shownBars[0].time) {
             return null;
         }
         return {
             instrument: instrumentId,
             tf,
             from: shownBars[0].time,
-            to: shownBars[shownBars.length - 1].time + (TF_SECONDS[tf] ?? 60),
+            to,
             modules: indicators.modules,
             partners: indicators.partners,
             sdTf: indicators.sdTf,
             ssmtMode: indicators.ssmtMode,
         };
-    }, [indicators, shownBars, shownFor, instrumentId, tf]);
+    }, [indicators, shownBars, shownFor, instrumentId, tf, replayTo]);
+    const indicatorParams = useThrottled(rawIndicatorParams, REPLAY_INDICATORS_MS, replayOn);
     const {data: overlayData, isFetching: overlaysLoading} = useGetIndicators(indicatorParams);
     // What TradingView shows at the last bar: objects not removed yet. keepPreviousData keeps the
     // last answer while a new one loads: never draw an answer meant for another instrument / timeframe.
@@ -420,8 +534,9 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
             || overlayData.instrument !== instrumentId || overlayData.tf !== tf) {
             return [];
         }
-        return overlayData.objects.filter((o) => o.removedAt === null);
-    }, [overlayData, indicators, instrumentId, tf]);
+        return overlayData.objects.filter((o) => o.removedAt === null
+            && (replayCursor === null || o.createdAt === null || o.createdAt <= replayCursor));
+    }, [overlayData, indicators, instrumentId, tf, replayCursor]);
 
     // Everything the ported modules draw, in chart (zone-shifted) time.
     const shapes = useMemo(() => buildOverlays(overlays, timeZone), [overlays, timeZone]);
@@ -464,6 +579,15 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
                         <span>{instrumentId}</span>
                         <span className={classes.badge}>{tf}</span>
                         {sourceLabel ? <span className={classes.badge}>{sourceLabel}</span> : null}
+                        {replay
+                            ? (
+                                <span className={classNames(classes.live, classes.replay)}
+                                      title={translate('replay_badge_hint')}>
+                                    <span className={classes.liveDot}/>
+                                    {translate('replay_badge')}
+                                </span>
+                            )
+                            : null}
                         {liveEnabled
                             ? (
                                 <span className={classNames(classes.live, classes[`live_${liveState}`])}
@@ -499,7 +623,14 @@ function ChartPanelComponent({instrumentId, title, role, tf, timeZone, registerS
             </header>
             <div className={classes.body}>
                 <OhlcLegendComponent bar={legendBar} previousClose={legendPrev} precision={precision} timeZone={timeZone}/>
-                <div ref={containerRef} className={classes.canvas}/>
+                <div ref={containerRef} className={classNames(classes.canvas, {[classes.picking]: picking})}/>
+                {picking && pickX !== null
+                    ? (
+                        <div className={classes.pickLine}
+                             style={{left: pickX, top: containerRef.current?.offsetTop ?? 0,
+                                 height: containerRef.current?.offsetHeight ?? 0}}/>
+                    )
+                    : null}
                 {tip
                     ? (
                         <div

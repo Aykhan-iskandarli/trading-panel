@@ -12,6 +12,7 @@ export const useChartStyles = createUseStyles({
         paddingBottom: rem(16),
     },
     workspace: {
+        position: 'relative',
         flex: 1,
         minHeight: 0,
         display: 'flex',

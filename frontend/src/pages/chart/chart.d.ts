@@ -76,6 +76,36 @@ export interface IGetIndicatorsParams {
     ssmtMode: string;
 }
 
+// Bar replay. Times are real UTC epoch seconds.
+export type IReplayStep = 'M1' | 'M5' | 'M15' | 'H1' | 'H4' | 'bar';   // 'bar' = one chart candle
+
+export interface IReplay {
+    anchor: number;      // history and frames are loaded from here (moves on a timeframe / step change)
+    cursor: number;      // the replay clock: only data before it is shown
+    playing: boolean;
+    speed: number;       // steps per second
+    step: IReplayStep;
+}
+
+// The chart's forming candle after one replay step.
+export interface IReplayFrame extends IBar {
+    t: number;           // replay clock after the step
+}
+
+export interface IGetReplayFramesParams {
+    instrument: string;
+    tf: string;
+    step: string;        // a timeframe, never 'bar'
+    start: number;
+}
+
+// What a chart panel needs to show the replay.
+export interface IPanelReplay {
+    anchor: number;
+    cursor: number;
+    step: string;        // resolved timeframe
+}
+
 export interface IIndicatorSettings {
     modules: IIndicatorModule[];
     partners: string[];

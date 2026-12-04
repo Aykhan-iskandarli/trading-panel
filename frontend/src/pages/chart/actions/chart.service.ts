@@ -4,7 +4,8 @@ import {API} from 'core/configs/api.config';
 import InstrumentsModel from '../models/instruments.model';
 import CandlesPageModel from '../models/candles-page.model';
 import IndicatorsResultModel from '../models/indicators-result.model';
-import {IGetCandlesParams, IGetIndicatorsParams} from '../chart';
+import ReplayPageModel from '../models/replay-page.model';
+import {IGetCandlesParams, IGetIndicatorsParams, IGetReplayFramesParams} from '../chart';
 
 // GET — instruments, their partners and the timeframes that have data
 export const getInstruments = (): Promise<InstrumentsModel> => {
@@ -40,4 +41,10 @@ export const getIndicators = ({instrument, tf, from, to, modules, partners, sdTf
             ssmt_mode: ssmtMode,
         },
     }).then((res) => new IndicatorsResultModel(res.data));
+};
+
+// GET - bar replay: the chart's forming candle after each step from `start` (built from M1)
+export const getReplayFrames = ({instrument, tf, step, start}: IGetReplayFramesParams): Promise<ReplayPageModel> => {
+    return axiosSilentConfig.get(API.replayFrames, {params: {instrument, tf, step, start}})
+        .then((res) => new ReplayPageModel(res.data));
 };

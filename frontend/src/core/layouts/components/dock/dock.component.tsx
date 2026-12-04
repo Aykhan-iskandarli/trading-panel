@@ -20,7 +20,8 @@ import {IDockItem} from './dock';
 const ITEMS: IDockItem[] = [
     {key: 'chart', labelKey: 'nav_chart', icon: <CandlesIcon size={21}/>, route: Routes.chart},
     {key: 'data', labelKey: 'nav_data', icon: <DatabaseIcon size={21}/>, route: Routes.data},
-    {key: 'replay', labelKey: 'nav_replay', icon: <ReplayIcon size={21}/>},
+    // Replay lives on the chart page: ?replay=1 opens it with the start chooser.
+    {key: 'replay', labelKey: 'nav_replay', icon: <ReplayIcon size={21}/>, route: `${Routes.chart}?replay=1`},
     {key: 'scenarios', labelKey: 'nav_scenarios', icon: <TargetIcon size={21}/>},
 ];
 

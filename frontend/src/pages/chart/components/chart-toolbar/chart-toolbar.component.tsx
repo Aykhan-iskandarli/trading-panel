@@ -8,6 +8,7 @@ import {IPillOption} from 'core/shared/pill-group/pill-group';
 import {TIME_ZONES} from 'core/helpers/time-zone';
 import useLocalization from 'assets/lang';
 import LinkIcon from 'assets/images/icons/link.icon';
+import ReplayIcon from 'assets/images/icons/replay.icon';
 import {useChartToolbarStyles} from './chart-toolbar.style';
 import {IChartToolbar} from './chart-toolbar';
 
@@ -16,6 +17,7 @@ const NO_PARTNER = 'none';
 function ChartToolbarComponent({
     mains, instrument, timeframes, timeframe, partner, timeZone, syncCharts,
     onInstrumentChange, onTimeframeChange, onPartnerChange, onTimeZoneChange, onSyncToggle,
+    replayActive, onReplayToggle,
 }: IChartToolbar) {
 
     const translate = useLocalization();
@@ -115,6 +117,18 @@ function ChartToolbarComponent({
                     ariaLabel={translate('time_zone')}
                 />
             </div>
+            <Tooltip title={translate(replayActive ? 'replay_exit' : 'replay_start')}>
+                <button
+                    type='button'
+                    className={classNames(classes.sync, {[classes.syncOn]: replayActive})}
+                    aria-label={translate(replayActive ? 'replay_exit' : 'replay_start')}
+                    aria-pressed={replayActive}
+                    disabled={!instrument}
+                    onClick={onReplayToggle}
+                >
+                    <ReplayIcon size={18}/>
+                </button>
+            </Tooltip>
             <Tooltip title={translate('sync_charts')}>
                 <button
                     type='button'
