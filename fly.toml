@@ -6,10 +6,8 @@ primary_region = "fra"
   dockerfile = "Dockerfile"
 
 [env]
-  # Login is OFF for now (the user's choice) until BotFather /setdomain zenchart.fly.dev is done.
-  # To turn it on: AUTH_REQUIRED = "1" and remove AUTH_DISABLED, then flyctl deploy.
-  AUTH_REQUIRED = "0"
-  AUTH_DISABLED = "1"
+  # Login is ON: email+password and Google. Secrets (AUTH_SECRET, GOOGLE_CLIENT_ID, SMTP_*...) are Fly secrets.
+  AUTH_REQUIRED = "1"
   MARKET_LIVE = "1"
 
 # The market database (M1 history), demo accounts, drawings, the synced Pine: kept across deploys.
