@@ -25,7 +25,7 @@ function SyncFormComponent({groups, disabled, starting, onStart}: ISyncForm) {
     const allIds = useMemo(() => groups.flatMap((g) => g.instruments.map((i) => i.id)), [groups]);
     const [instruments, setInstruments] = useState<string[]>([]);
     const [tfs, setTfs] = useState<string[]>(DEFAULT_TFS);
-    const [days, setDays] = useState<number>(30);
+    const [days, setDays] = useState<number>(MAX_DAYS);
 
     useEffect(() => {
         setInstruments((current) => (current.length ? current.filter((id) => allIds.includes(id)) : allIds));
@@ -40,6 +40,19 @@ function SyncFormComponent({groups, disabled, starting, onStart}: ISyncForm) {
         }
         return {requests, minutes: Math.max(1, Math.round((requests * SECONDS_PER_REQUEST) / 60))};
     }, [tfs, days, instruments]);
+
+    // The preset button that matches the current choice is shown as selected; a manual change clears it.
+    const activePreset = useMemo(() => {
+        const sameTfs = (list: string[]) => list.length === tfs.length && list.every((tf) => tfs.includes(tf));
+        const allOn = allIds.length > 0 && allIds.every((id) => instruments.includes(id));
+        if (!allOn) {
+            return null;
+        }
+        if (days === 3 && sameTfs(['H1'])) {
+            return 'test';
+        }
+        return days === MAX_DAYS && sameTfs(DEFAULT_TFS) ? 'full' : null;
+    }, [tfs, days, instruments, allIds]);
 
     const handleInstrumentClick = useCallback(
         (event: MouseEvent<HTMLButtonElement>) => {
@@ -106,11 +119,13 @@ function SyncFormComponent({groups, disabled, starting, onStart}: ISyncForm) {
     return (
         <GlassCardComponent title={translate('data_sync_title')} icon={<DatabaseIcon size={16}/>} delay={0.05}>
             <div className={classes.form}>
-                <div className={classes.presets}>
-                    <button type='button' className={classes.preset} data-preset='test' onClick={handlePreset}>
+                <div className={classes.presets} role='group'>
+                    <button type='button' aria-pressed={activePreset === 'test'}
+                            className={classNames(classes.preset, {[classes.presetOn]: activePreset === 'test'})} data-preset='test' onClick={handlePreset}>
                         {translate('data_preset_test')}
                     </button>
-                    <button type='button' className={classes.preset} data-preset='full' onClick={handlePreset}>
+                    <button type='button' aria-pressed={activePreset === 'full'}
+                            className={classNames(classes.preset, {[classes.presetOn]: activePreset === 'full'})} data-preset='full' onClick={handlePreset}>
                         {translate('data_preset_full')}
                     </button>
                 </div>
@@ -154,7 +169,7 @@ function SyncFormComponent({groups, disabled, starting, onStart}: ISyncForm) {
                             const on = tfs.includes(tf);
                             return (
                                 <button key={tf} type='button' aria-pressed={on} data-tf={tf}
-                                        className={classNames(classes.chip, classes.mono, {[classes.chipOn]: on})}
+                                        className={classNames(classes.chip, classes.tfChip, {[classes.chipOn]: on})}
                                         onClick={handleTfClick}>
                                     {tf}
                                 </button>
@@ -166,7 +181,8 @@ function SyncFormComponent({groups, disabled, starting, onStart}: ISyncForm) {
                 <div className={classes.footer}>
                     <div className={classes.section}>
                         <label className={classes.label} htmlFor='sync-days'>{translate('data_sync_days')}</label>
-                        <InputNumber id='sync-days' min={1} max={MAX_DAYS} value={days} onChange={handleDaysChange}/>
+                        <InputNumber id='sync-days' className={classes.days} min={1} max={MAX_DAYS} value={days}
+                                     onChange={handleDaysChange}/>
                     </div>
                     <span className={classes.estimate}>
                         {translate('data_sync_estimate', {requests: estimate.requests, minutes: estimate.minutes})}

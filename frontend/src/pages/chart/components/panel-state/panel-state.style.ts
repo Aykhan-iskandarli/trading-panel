@@ -30,7 +30,7 @@ export const usePanelStateStyles = createUseStyles({
         height: rem(56),
         display: 'grid',
         placeItems: 'center',
-        borderRadius: rem(18),
+        borderRadius: rem(4),
         border: `1px solid ${colors.borderStrong}`,
         background: colors.surfaceRaised,
         color: colors.textMuted,
@@ -42,7 +42,7 @@ export const usePanelStateStyles = createUseStyles({
     },
     command: {
         padding: [rem(7), rem(12)],
-        borderRadius: rem(10),
+        borderRadius: rem(4),
         border: `1px solid ${colors.border}`,
         background: colors.ink,
         color: colors.cyan,

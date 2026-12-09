@@ -46,6 +46,27 @@ class DrawingsApiTests(unittest.TestCase):
         gann = [d for d in self.list() if d["id"] == "gann01"][0]
         self.assertEqual(gann["options"], {"timeLevels": False, "background": False})
         self.client.delete("/api/drawings/gann01")
+        # long / short keep their account, risk and lot size (numbers next to switches)
+        pos = {"account": 50000, "risk": 0.5, "riskInCash": False, "lotSize": 100}
+        self.client.put("/api/drawings/long01", json=drawing("long01", type="long", options=pos))
+        got_pos = [d for d in self.list() if d["id"] == "long01"][0]["options"]
+        self.assertEqual(got_pos, pos)
+        self.assertIs(got_pos["riskInCash"], False)
+        self.client.delete("/api/drawings/long01")
+        # Settings window: colours as text, level colours / switches
+        fib = drawing("fib777", type="fib", levels=[0, 0.5, 1],
+                      levelStyles=[{"value": 0, "color": "#787b86", "visible": True},
+                                   {"value": 0.5, "color": "#ff9800", "visible": False},
+                                   {"value": 1, "color": "#787b86"}],
+                      options={"textColor": "#ffffff", "fontSize": 14, "reverse": True})
+        self.assertEqual(self.client.put("/api/drawings/fib777", json=fib).status_code, 200)
+        got_fib = [d for d in self.list() if d["id"] == "fib777"][0]
+        self.assertEqual(got_fib["levelStyles"][1], {"value": 0.5, "color": "#ff9800", "visible": False})
+        self.assertTrue(got_fib["levelStyles"][2]["visible"])
+        self.assertEqual(got_fib["options"], {"textColor": "#ffffff", "fontSize": 14, "reverse": True})
+        too_long = drawing("fib778", type="fib", options={"textColor": "x" * 41})
+        self.assertEqual(self.client.put("/api/drawings/fib778", json=too_long).status_code, 422)
+        self.client.delete("/api/drawings/fib777")
 
         self.client.put("/api/drawings/abc123", json=drawing(style={"color": "#ff0000", "width": 3, "line": "dashed"}))
         self.assertEqual(self.list()[0]["style"]["color"], "#ff0000")
@@ -63,7 +84,7 @@ class DrawingsApiTests(unittest.TestCase):
         self.assertEqual(self.client.put("/api/drawings/abc123", json=drawing(type="laser")).status_code, 422)
         self.assertEqual(self.client.put("/api/drawings/abc123", json=drawing(points=[])).status_code, 422)
         self.assertEqual(self.client.put("/api/drawings/other1", json=drawing()).status_code, 400)
-        self.assertEqual(self.client.put("/api/drawings/abc123", json=drawing(instrument="EUR_USD")).status_code, 400)
+        self.assertEqual(self.client.put("/api/drawings/abc123", json=drawing(instrument="FOO_BAR")).status_code, 400)
         self.assertEqual(self.client.put("/api/drawings/a%20b", json=drawing()).status_code, 422)
 
 

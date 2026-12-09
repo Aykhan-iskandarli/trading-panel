@@ -6,6 +6,8 @@ export default class InstrumentModel implements IInstrument {
     public id: string | null = null;
     public label: string | null = null;
     public kind: string | null = null;
+    public source: string | null = null;     // 'oanda' | 'binance' | 'databento'
+    public live: boolean = true;             // false: history only (Databento futures)
     public tvSymbol: string | null = null;
     public isMain: boolean = false;
     public partners: PartnerModel[] = [];
@@ -16,6 +18,8 @@ export default class InstrumentModel implements IInstrument {
         this._setId(item);
         this._setLabel(item);
         this._setKind(item);
+        this.source = item?.source ?? null;
+        this.live = item?.live ?? true;
         this._setTvSymbol(item);
         this._setIsMain(item);
         this._setPartners(item);

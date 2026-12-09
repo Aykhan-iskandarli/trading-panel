@@ -8,7 +8,7 @@ import {IState} from './store';
 const persistConfig = {
     key: 'zen-chart',
     storage,
-    whitelist: ['lang', 'timeZone', 'instrument', 'timeframe', 'partner', 'syncCharts', 'modules', 'sdTf', 'ssmtMode', 'partnersOff', 'magnet', 'appearance'],
+    whitelist: ['lang', 'timeZone', 'instrument', 'timeframe', 'partner', 'syncCharts', 'modules', 'sdTf', 'ssmtMode', 'magnet', 'appearance', 'partner2', 'partner3', 'splitSizes', 'indicatorOverrides', 'favorites', 'technicals', 'indicatorFavorites', 'tfFavorites', 'zenOnChart', 'scaleMode', 'chartType', 'watchlistOpen'],
 };
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

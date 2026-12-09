@@ -3,20 +3,35 @@ from collections.abc import Iterator
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from market.config import db_path
 from market.drawings import DrawingStore
 
+from .access import owner_of
 from .deps import check_instrument
 
 router = APIRouter(prefix="/api/drawings")
 
 DrawingType = Literal[
-    "trendline", "ray", "extended", "hline", "hray", "vline",
-    "fib", "long", "short", "gann", "rect", "abc", "text",
+    "trendline", "ray", "infoline", "extended", "trendangle", "hline", "hray", "vline", "crossline", "channel",
+    "fib", "fibext", "long", "short", "gann",
+    "pricerange", "daterange", "datepricerange",
+    "rect", "circle", "triangle", "arrow",
+    "abc", "xabcd", "abcd", "trianglepattern", "headshoulders", "elliott",
+    "brush", "highlighter", "emoji",
+    "text", "callout", "pricelabel", "arrowup", "arrowdown",
+    "flattop", "disjoint", "pitchfork", "schiff", "modschiff", "insidepitchfork",
+    "fibchannel", "fibtimezone", "fibfan", "fibtime", "fibcircles", "fibspiral", "fibarcs", "fibwedge", "pitchfan",
+    "gannsquarefixed", "gannsquare", "gannfan",
+    "cypher", "threedrives", "elliotttriangle", "elliottdouble", "elliotttriple",
+    "cycliclines", "timecycles", "sineline",
+    "forecast", "sector",
+    "arrowmarker", "rotatedrect", "ellipse", "arc", "curve", "doublecurve",
+    "note", "pricenote", "pin", "comment", "signpost", "flagmark",
 ]
 ID_PATTERN = r"^[A-Za-z0-9_-]{6,64}$"
+OptionValue = bool | float | Annotated[str, StringConstraints(max_length=40)]
 
 
 class PointIO(BaseModel):
@@ -31,15 +46,23 @@ class StyleIO(BaseModel):
     fill: str | None = Field(default=None, max_length=40)
 
 
+class LevelStyleIO(BaseModel):
+    value: float
+    color: str = Field(max_length=40)
+    visible: bool = True
+
+
 class DrawingIO(BaseModel):
     id: str = Field(pattern=ID_PATTERN)
     instrument: str
     type: DrawingType
-    points: list[PointIO] = Field(min_length=1, max_length=8)
+    points: list[PointIO] = Field(min_length=1, max_length=300)   # brush / highlighter: a thinned freehand path
     style: StyleIO
     text: str | None = Field(default=None, max_length=500)
     levels: list[float] | None = Field(default=None, max_length=24)   # Fibonacci / Gann levels of this drawing
-    options: dict[str, bool] | None = Field(default=None, max_length=16)   # e.g. Gann: timeLevels, background, angles
+    levelStyles: list[LevelStyleIO] | None = Field(default=None, max_length=24)   # the levels' colours / switches
+    # the Settings window: Gann / Fib switches, text style, position inputs, visibility per timeframe
+    options: dict[str, OptionValue] | None = Field(default=None, max_length=40)
     locked: bool = False
     hidden: bool = False
     created: float = 0
@@ -59,14 +82,15 @@ def get_drawings_store() -> Iterator[DrawingStore]:
 
 
 DrawingsDep = Annotated[DrawingStore, Depends(get_drawings_store)]
+OwnerDep = Annotated[str, Depends(owner_of)]   # each user sees only their own drawings
 DrawingId = Annotated[str, Path(pattern=ID_PATTERN)]
 
 
 @router.get("", response_model=DrawingsOut)
-def list_drawings(store: DrawingsDep, instrument: str) -> DrawingsOut:
+def list_drawings(store: DrawingsDep, owner: OwnerDep, instrument: str) -> DrawingsOut:
     check_instrument(instrument)
     drawings = []
-    for raw in store.list(instrument):
+    for raw in store.list(instrument, owner):
         try:
             drawings.append(DrawingIO.model_validate(raw))
         except ValueError:
@@ -75,20 +99,21 @@ def list_drawings(store: DrawingsDep, instrument: str) -> DrawingsOut:
 
 
 @router.put("/{drawing_id}", response_model=DrawingIO)
-def put_drawing(store: DrawingsDep, drawing_id: DrawingId, body: DrawingIO) -> DrawingIO:
+def put_drawing(store: DrawingsDep, owner: OwnerDep, drawing_id: DrawingId, body: DrawingIO) -> DrawingIO:
     check_instrument(body.instrument)
     if body.id != drawing_id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "id in the path and in the body differ")
-    store.put(drawing_id, body.instrument, body.model_dump())
+    if not store.put(drawing_id, body.instrument, body.model_dump(), owner):
+        raise HTTPException(status.HTTP_409_CONFLICT, "drawing id taken")
     return body
 
 
 @router.delete("/{drawing_id}")
-def remove_drawing(store: DrawingsDep, drawing_id: DrawingId) -> dict[str, bool]:
-    return {"removed": store.remove(drawing_id)}
+def remove_drawing(store: DrawingsDep, owner: OwnerDep, drawing_id: DrawingId) -> dict[str, bool]:
+    return {"removed": store.remove(drawing_id, owner)}
 
 
 @router.delete("")
-def remove_all_drawings(store: DrawingsDep, instrument: str) -> dict[str, int]:
+def remove_all_drawings(store: DrawingsDep, owner: OwnerDep, instrument: str) -> dict[str, int]:
     check_instrument(instrument)
-    return {"removed": store.remove_all(instrument)}
+    return {"removed": store.remove_all(instrument, owner)}

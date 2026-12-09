@@ -26,6 +26,7 @@ na propagates like Pine's math.max.
 from dataclasses import dataclass, replace
 from datetime import datetime
 
+from market.instruments import calendar_of
 from market.resample import NEW_YORK
 from market.store import Store
 from market.timeframes import tf_seconds
@@ -105,11 +106,11 @@ def compute_ssmt(store: Store, req: IndicatorRequest) -> list[IndicatorObject]:
     bars = load_bars(store, req.instrument, req.tf, approx_from, req.end)[-(lookback + 1):]
     if not bars:
         return []
-    partners = [(p, Series(req.tf, load_bars(store, p.instrument, req.tf, bars[0].time - 7 * 86400, req.end)))
+    partners = [(p, Series(req.tf, load_bars(store, p.instrument, req.tf, bars[0].time - 7 * 86400, req.end), calendar_of(p.instrument)))
                 for p in pine_partners(req.instrument) if p.instrument in req.partners]
     if not partners:
         return []
-    chart = Series(req.tf, bars)
+    chart = Series(req.tf, bars, calendar_of(req.instrument))
     n = len(partners)
     sym_tag = " (simmetrik)" if symmetric else ""
 

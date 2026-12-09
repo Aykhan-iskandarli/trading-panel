@@ -6,7 +6,7 @@ import ReplayPageModel from '../models/replay-page.model';
 import {IBar, IReplayFrame, IReplayStep} from '../chart';
 
 export const REPLAY_STEPS: IReplayStep[] = ['M1', 'M5', 'M15', 'H1', 'H4', 'bar'];
-export const REPLAY_SPEEDS = [1, 3, 10, 30];   // steps per second
+export const REPLAY_SPEEDS = [1, 3, 5, 10, 30, 60];   // steps per second
 // Ask for the next page of frames when fewer than this many are left ahead of the clock.
 export const PREFETCH_FRAMES = 400;
 

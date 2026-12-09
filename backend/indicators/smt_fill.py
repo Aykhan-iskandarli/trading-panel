@@ -24,14 +24,17 @@ Which bars run (Pine): only the last min(calc_bars_count=2000, smtLookbackDays=9
 bars before `end`, and nothing on charts below 15m (smtHideSub15). State starts empty there, so
 results depend on `end` exactly like TradingView depends on its last bar.
 
-Bars still forming are not used (Pine's historical behaviour).
+The bar still forming at `end` is used too (common.with_forming), as Pine does on its realtime
+bar: a live candle trading into a gap can show a box that may vanish again before the close.
+Objects of that bar get created_at / removed_at = `end`.
 """
 from dataclasses import dataclass, field
 
+from market.instruments import calendar_of
 from market.store import Store
 from market.timeframes import TF_SECONDS, tf_seconds
 
-from .common import PINE_PERIOD, Series, join_names, load_bars, pine_partners
+from .common import PINE_PERIOD, Series, join_names, load_bars, pine_partners, with_forming
 from .registry import IndicatorObject, IndicatorRequest
 
 MAX_GAPS = 50
@@ -68,11 +71,21 @@ def _vals(series: Series, chart_end: int) -> tuple | None:
 
 
 def compute_smt_fill(store: Store, req: IndicatorRequest) -> list[IndicatorObject]:
+    """Pine smtFillTF, plus smtFillTF2 at the same time when "İkinci timeframe-i də göstər" is on."""
+    out = _compute(store, req, str(req.params.get("smtf_tf", "chart")))
+    if bool(req.params.get("smtf_tf2_on", False)):
+        tf2 = str(req.params.get("smtf_tf2", "H4"))
+        if tf2 != str(req.params.get("smtf_tf", "chart")):
+            out += _compute(store, req, tf2)
+    return out
+
+
+def _compute(store: Store, req: IndicatorRequest, smt_tf_choice: str) -> list[IndicatorObject]:
     params = req.params
     chart_tf = req.tf
     if bool(params.get("smtf_hide_sub15", True)) and tf_seconds(chart_tf) < MIN_CHART_SECONDS:
         return []
-    smt_tf = str(params.get("smtf_tf", "chart"))
+    smt_tf = smt_tf_choice
     if smt_tf == "chart":
         smt_tf = chart_tf
     if smt_tf not in TF_SECONDS:
@@ -87,20 +100,26 @@ def compute_smt_fill(store: Store, req: IndicatorRequest) -> list[IndicatorObjec
     chart_sec = tf_seconds(chart_tf)
     run_bars = min(calc_bars, lookback_days * 86400 // chart_sec + 1)
     approx_from = req.end - (run_bars + 10) * chart_sec * 3   # generous: weekends have no bars
-    chart_bars = load_bars(store, req.instrument, chart_tf, approx_from, req.end)[-run_bars:]
+    chart_bars = with_forming(store, req.instrument, chart_tf,
+                              load_bars(store, req.instrument, chart_tf, approx_from, req.end), req.end)[-run_bars:]
     if not chart_bars:
         return []
     smt_sec = tf_seconds(smt_tf)
     data_from = chart_bars[0].time - 20 * smt_sec - 7 * 86400   # history for [1] and [3]
-    main = Series(smt_tf, load_bars(store, req.instrument, smt_tf, data_from, req.end))
-    partners = [(p, Series(smt_tf, load_bars(store, p.instrument, smt_tf, data_from, req.end)))
+    def series(instrument: str) -> Series:
+        closed = load_bars(store, instrument, smt_tf, data_from, req.end)
+        return Series(smt_tf, with_forming(store, instrument, smt_tf, closed, req.end), calendar_of(instrument))
+
+    main = series(req.instrument)
+    partners = [(p, series(p.instrument))
                 for p in pine_partners(req.instrument) if p.instrument in req.partners]
     if not partners:
         return []
 
-    chart_series = Series(chart_tf, chart_bars)
-    tf_tag = " " + (PINE_PERIOD.get(chart_tf, chart_tf) if str(params.get("smtf_tf", "chart")) == "chart"
-                    else _htf_name(smt_tf))
+    chart_series = Series(chart_tf, chart_bars, calendar_of(req.instrument))
+    tf_tag = " " + (PINE_PERIOD.get(chart_tf, chart_tf) if smt_tf_choice == "chart" else _htf_name(smt_tf))
+    if not bool(params.get("smtf_show_tf_tag", True)):   # Pine smtShowTFTag
+        tf_tag = ""
     n = len(partners)
     gaps: list[_Gap] = []
     out: list[IndicatorObject] = []
@@ -112,6 +131,7 @@ def compute_smt_fill(store: Store, req: IndicatorRequest) -> list[IndicatorObjec
 
     for i, bar in enumerate(chart_bars):
         bar_end = chart_series.ends[i]
+        stamp = min(bar_end, req.end)   # the forming bar's objects: known as of `end`
         m = _vals(main, bar_end)
         if m is None:
             continue
@@ -134,7 +154,7 @@ def compute_smt_fill(store: Store, req: IndicatorRequest) -> list[IndicatorObjec
 
         # 2. cap
         while len(gaps) > max_gaps:
-            hide(gaps.pop(0), bar_end)
+            hide(gaps.pop(0), stamp)
 
         # 3. update
         kept: list[_Gap] = []
@@ -157,7 +177,7 @@ def compute_smt_fill(store: Store, req: IndicatorRequest) -> list[IndicatorObjec
                 closed = mc > g.h
 
             if closed:
-                hide(g, bar_end)
+                hide(g, stamp)
                 continue
             kept.append(g)
 
@@ -181,11 +201,11 @@ def compute_smt_fill(store: Store, req: IndicatorRequest) -> list[IndicatorObjec
                     g.shown = IndicatorObject(
                         module="smt_fill", type="box", side=g.side, time_start=g.idx, time_end=right,
                         price_top=g.h, price_bottom=g.l, price=(g.h + g.l) / 2, text=text, tooltip=text,
-                        partners=tuple(instruments), created_at=bar_end)
+                        partners=tuple(instruments), created_at=stamp)
                 else:
                     g.shown = _with(g.shown, time_end=right, text=text, tooltip=text, partners=tuple(instruments))
             else:
-                hide(g, bar_end)
+                hide(g, stamp)
         gaps = kept
 
     for g in gaps:

@@ -5,6 +5,7 @@ Times go both ways as UNIX seconds (Accept-Datetime-Format: UNIX). Candles are a
 TradingView's OANDA charts roll the trading day: 17:00 America/New_York (DST-aware on OANDA's side).
 """
 import json
+import re
 import os
 import time
 from collections.abc import Iterator
@@ -15,10 +16,10 @@ import requests
 
 from .bars import Bar
 from .config import oanda_settings
-from .timeframes import OANDA_GRANULARITIES
+from .timeframes import OANDA_GRANULARITIES, OANDA_SECOND_GRANULARITIES
 
 MAX_CANDLES_PER_REQUEST = 5000
-RETRIES = 4
+RETRIES = 6   # OANDA's gateway sometimes answers 502/504 for a minute or so
 _PRICE_KEY = {"M": "mid", "B": "bid", "A": "ask"}
 
 
@@ -37,7 +38,12 @@ def _error_message(response: requests.Response) -> str:
     try:
         return str(response.json().get("errorMessage", response.text[:200]))
     except ValueError:
-        return response.text[:200]
+        pass
+    text = response.text or ""
+    if "<html" in text[:500].lower():   # a gateway error page: its title is enough
+        title = re.search(r"<title>(.*?)</title>", text, re.I | re.S)
+        return title.group(1).strip() if title else (response.reason or "HTML error page")
+    return text[:200]
 
 
 def _parse_candle(raw: dict, price_key: str) -> tuple[Bar, bool]:
@@ -96,7 +102,7 @@ class OandaClient:
         raise OandaError(f"OANDA request failed after {RETRIES} attempts: {last}")
 
     def _candle_params(self, granularity: str, price: str) -> dict[str, str | int]:
-        if granularity not in OANDA_GRANULARITIES:
+        if granularity not in OANDA_GRANULARITIES and granularity not in OANDA_SECOND_GRANULARITIES:
             raise ValueError(f"OANDA has no granularity {granularity!r}")
         return {"granularity": granularity, "price": price, "dailyAlignment": 17,
                 "alignmentTimezone": "America/New_York", "weeklyAlignment": "Friday"}

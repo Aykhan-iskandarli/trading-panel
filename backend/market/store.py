@@ -90,6 +90,14 @@ class Store:
                 "INSERT OR REPLACE INTO coverage (instrument, tf, price, start, end) VALUES (?, ?, ?, ?, ?)",
                 (instrument, tf, price, start, end))
 
+    def delete_before(self, instrument: str, tf: str, price: str, before: int) -> int:
+        """Drop the bars that open before `before` (history past what is kept)."""
+        with self._conn:
+            cur = self._conn.execute(
+                "DELETE FROM candles WHERE instrument = ? AND tf = ? AND price = ? AND time < ?",
+                (instrument, tf, price, before))
+        return cur.rowcount
+
     def read(self, instrument: str, tf: str, price: str = "M", start: int | None = None,
              end: int | None = None, limit: int | None = None) -> list[Bar]:
         """Bars with open time in [start, end), oldest first.

@@ -1,5 +1,5 @@
 import {createUseStyles} from 'react-jss';
-import colors, {gradients} from 'assets/styles/abstracts/color';
+import colors from 'assets/styles/abstracts/color';
 import fonts from 'assets/styles/abstracts/fonts';
 import sizes from 'assets/styles/abstracts/sizes';
 import {rem} from 'assets/styles/abstracts/functions';
@@ -19,16 +19,15 @@ export const useSyncProgressStyles = createUseStyles({
     track: {
         position: 'relative',
         flex: 1,
-        height: rem(10),
-        borderRadius: rem(10),
-        background: colors.surface,
-        border: `1px solid ${colors.border}`,
+        height: rem(6),
+        borderRadius: rem(999),
+        background: '#1E1E1E',
         overflow: 'hidden',
     },
     fill: {
         height: '100%',
-        borderRadius: rem(10),
-        background: gradients.accent,
+        borderRadius: rem(999),
+        background: '#F2F2F2',
     },
     shine: {
         position: 'absolute',
@@ -43,9 +42,9 @@ export const useSyncProgressStyles = createUseStyles({
     percent: {
         minWidth: rem(48),
         textAlign: 'right',
-        fontFamily: fonts.mono,
-        fontSize: sizes.text,
+        fontSize: rem(14),
         fontWeight: sizes.weight600,
+        color: colors.white,
     },
     list: {
         display: 'grid',
@@ -59,10 +58,9 @@ export const useSyncProgressStyles = createUseStyles({
         display: 'flex',
         flexDirection: 'column',
         gap: rem(6),
-        padding: [rem(9), rem(11)],
+        padding: [rem(10), rem(12)],
         borderRadius: rem(12),
-        background: colors.surface,
-        border: `1px solid ${colors.border}`,
+        background: 'rgba(255, 255, 255, 0.03)',
     },
     itemHead: {
         display: 'flex',
@@ -77,7 +75,7 @@ export const useSyncProgressStyles = createUseStyles({
     badge: {
         marginLeft: 'auto',
         padding: [rem(1), rem(8)],
-        borderRadius: rem(10),
+        borderRadius: rem(999),
         fontSize: sizes.tiny,
         fontWeight: sizes.weight600,
     },

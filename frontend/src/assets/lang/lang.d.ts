@@ -1,4 +1,4 @@
-export type ILang = 'az' | 'en' | 'ru';
+export type ILang = 'az' | 'en' | 'ru' | 'tr';
 
 export interface ITranslation {
     [key: string]: string;

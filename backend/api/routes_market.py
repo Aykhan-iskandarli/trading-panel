@@ -107,6 +107,10 @@ def start_sync(body: SyncIn) -> SyncJobOut:
     if unknown or bad_tfs:
         raise HTTPException(status.HTTP_400_BAD_REQUEST,
                             f"unknown instrument(s): {unknown or '-'}; timeframes OANDA does not serve: {bad_tfs or '-'}")
+    paid = [i for i in body.instruments if INSTRUMENTS[i].source == "databento"]
+    if paid:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST,
+                            f"{paid}: Databento costs credits; download with `py -3 -m market.futures` (shows the cost first)")
     if not oanda_status()["configured"]:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "OANDA token is not set")
     try:

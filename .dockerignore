@@ -1,0 +1,18 @@
+.git
+**/node_modules
+**/__pycache__
+**/*.pyc
+frontend/dist
+backend/data
+backend/.env
+backend/.env.*
+!backend/.env.example
+**/.env
+docs
+*.log
+# the Pine source stays local (the server takes the published version from Jarvis itself)
+*.pine
+# another repository with its own secrets
+zen admin panel
+scripts
+README.md

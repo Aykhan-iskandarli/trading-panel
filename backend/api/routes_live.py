@@ -17,7 +17,9 @@ from fastapi.responses import StreamingResponse
 
 from market.config import oanda_status
 from market.live import LiveBar, LiveSeries, fetch_recent, hub
-from market.oanda import OandaClient
+from market.instruments import source_of
+from market.seconds import recent_bars
+from market.source import MarketClient
 from market.timeframes import tf_seconds
 
 from .deps import check_instrument, check_tf
@@ -37,8 +39,18 @@ def _bars(bars: list[LiveBar]) -> str:
     return _event({"type": "bars", "bars": [b.out() for b in bars]})
 
 
+def live_ok(instrument: str) -> bool:
+    """Whether candles can be asked for now: Binance needs no token, Databento has no live feed."""
+    source = source_of(instrument)
+    return source == "binance" or (source == "oanda" and bool(oanda_status()["configured"]))
+
+
 def _fetch(instrument: str, tf: str, since: int) -> list[LiveBar]:
-    with OandaClient() as client:
+    if tf == "S1" and source_of(instrument) == "oanda":
+        # OANDA has no 1s candles: the recorded ones; ticks build the rest
+        return [LiveBar(b.time, b.open, b.high, b.low, b.close, b.volume, True)
+                for b in recent_bars(instrument, tf, since)]
+    with MarketClient() as client:
         return fetch_recent(client, instrument, tf, since)
 
 
@@ -52,7 +64,7 @@ async def live_events(request: Request, instrument: str, tf: str, since: int | N
     yield _event({"type": "hello", "instrument": instrument, "tf": tf})
     while not await request.is_disconnected():
         now = time.time()
-        if not fetched and now >= next_fetch and oanda_status()["configured"]:
+        if not fetched and now >= next_fetch and live_ok(instrument):
             try:
                 yield _bars(series.merge(await asyncio.to_thread(_fetch, instrument, tf, want)))
                 fetched = True
@@ -73,8 +85,8 @@ async def live_events(request: Request, instrument: str, tf: str, since: int | N
                 yield _event({"type": "bar", "bar": bar.out()})
         if now >= next_status:
             next_status = now + STATUS_EVERY
-            st = hub.status()
-            yield _event({"type": "status", "state": st["state"], "last_tick": st["last_tick"]})
+            feed = hub.feed(instrument)
+            yield _event({"type": "status", "state": feed["state"], "last_tick": feed["last_tick"]})
         await asyncio.sleep(POLL)
 
 

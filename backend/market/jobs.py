@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 
 from .config import db_path
-from .oanda import OandaClient
+from .source import MarketClient
 from .store import Store
 from .sync import SYNC_LOCK, sync_series
 
@@ -48,7 +48,7 @@ class SyncJob:
 
 
 class JobManager:
-    def __init__(self, client_factory: Callable[[], OandaClient] = OandaClient) -> None:
+    def __init__(self, client_factory: Callable[[], MarketClient] = MarketClient) -> None:
         self._lock = threading.Lock()
         self._job: SyncJob | None = None
         self._cancel = threading.Event()

@@ -15,7 +15,13 @@ export const detectPrecision = (prices: number[], max = 5): number => {
 };
 
 export const formatPrice = (value: number | null, precision: number): string => {
-    return value === null ? '—' : value.toFixed(precision);
+    if (value === null) {
+        return '—';
+    }
+    // TradingView groups thousands: 3,769.710
+    const [whole, fraction] = value.toFixed(precision).split('.');
+    const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return fraction ? `${grouped}.${fraction}` : grouped;
 };
 
 export const formatPercent = (value: number | null): string => {

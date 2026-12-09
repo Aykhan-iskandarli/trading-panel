@@ -21,12 +21,22 @@ class SeriesRangeOut(BaseModel):
 class InstrumentOut(BaseModel):
     id: str
     label: str
-    kind: Literal["metal", "index"]
+    kind: Literal["metal", "index", "forex", "crypto", "futures"]
+    source: Literal["oanda", "binance", "databento"]
+    live: bool                     # has a live feed (Databento futures: history only)
     tv_symbol: str
     is_main: bool
     partners: list[PartnerOut]
     timeframes: list[str]          # timeframes that can be served now (native or resampled)
     series: list[SeriesRangeOut]   # what is stored (OANDA's own candles)
+
+
+class QuoteOut(BaseModel):
+    instrument: str
+    price: float | None          # None: nothing synced yet
+    prev_close: float | None     # close of the previous trading day
+    change_pct: float | None
+    time: int | None
 
 
 class InstrumentsOut(BaseModel):
@@ -55,7 +65,7 @@ class CandlesOut(BaseModel):
 
 class IndicatorObjectOut(BaseModel):
     module: str
-    type: Literal["marker", "box", "line", "label"]
+    type: Literal["marker", "box", "line", "label", "candle"]
     time_start: int
     created_at: int
     time_end: int | None
@@ -70,6 +80,8 @@ class IndicatorObjectOut(BaseModel):
     anchor_time: int | None
     price_end: float | None
     dashed: bool
+    slot: float | None
+    slot_end: float | None
 
 
 class IndicatorsOut(BaseModel):

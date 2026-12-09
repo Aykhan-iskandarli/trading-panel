@@ -7,6 +7,7 @@ import {ToastContainer} from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import {useStore} from 'store/store.config';
 import router from 'router/router';
+import AuthGateComponent from 'core/layouts/auth-gate/auth-gate.component';
 import {themeConfig} from 'core/configs/theme.config';
 import useGlobalStyles from 'assets/styles/style';
 
@@ -26,7 +27,9 @@ function App() {
             <ConfigProvider theme={themeConfig}>
                 {/* reducedMotion="user": framer animations follow the OS "reduce motion" setting */}
                 <MotionConfig reducedMotion='user'>
-                    <RouterProvider router={router} future={{v7_startTransition: true}}/>
+                    <AuthGateComponent>
+                        <RouterProvider router={router} future={{v7_startTransition: true}}/>
+                    </AuthGateComponent>
                 </MotionConfig>
                 <ToastContainer position='bottom-right' autoClose={5000} theme='dark' closeButton={false}/>
             </ConfigProvider>

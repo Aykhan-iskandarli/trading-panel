@@ -3,6 +3,7 @@ import {createBrowserRouter, Navigate} from 'react-router-dom';
 import LoaderComponent from 'core/shared/loader/loader.component';
 import PublicComponent from 'core/layouts/public/public.component';
 import NotFoundComponent from 'core/layouts/error/not-found/not-found.component';
+import FeatureRouteComponent from 'core/layouts/feature-route/feature-route.component';
 import {Routes} from './routes';
 
 const ChartComponent = lazy(() => import('pages/chart/chart.component'));
@@ -16,13 +17,26 @@ const router = createBrowserRouter([
                 path: Routes.default,
                 element: <Navigate to={Routes.chart} replace/>,
             },
+            // The login page's addresses: once logged in they lead to the chart.
+            {
+                path: '/login',
+                element: <Navigate to={Routes.chart} replace/>,
+            },
+            {
+                path: '/join/*',
+                element: <Navigate to={Routes.chart} replace/>,
+            },
             {
                 path: Routes.chart,
                 element: <Suspense fallback={<LoaderComponent/>}><ChartComponent/></Suspense>,
             },
             {
                 path: Routes.data,
-                element: <Suspense fallback={<LoaderComponent/>}><DataComponent/></Suspense>,
+                element: (
+                    <FeatureRouteComponent feature='data'>
+                        <Suspense fallback={<LoaderComponent/>}><DataComponent/></Suspense>
+                    </FeatureRouteComponent>
+                ),
             },
             {
                 path: '*',

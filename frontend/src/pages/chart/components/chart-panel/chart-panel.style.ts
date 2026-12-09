@@ -1,9 +1,8 @@
 import {createUseStyles} from 'react-jss';
-import colors, {gradients} from 'assets/styles/abstracts/color';
-import fonts from 'assets/styles/abstracts/fonts';
+import colors from 'assets/styles/abstracts/color';
 import sizes from 'assets/styles/abstracts/sizes';
 import {rem} from 'assets/styles/abstracts/functions';
-import {reducedMotion} from 'assets/styles/abstracts/mixins';
+import {breakpoint, reducedMotion} from 'assets/styles/abstracts/mixins';
 
 export const useChartPanelStyles = createUseStyles({
     '@keyframes panelPulse': {
@@ -14,123 +13,71 @@ export const useChartPanelStyles = createUseStyles({
         position: 'relative',
         height: '100%',
         minHeight: rem(280),
+        [breakpoint(sizes.mobile)]: {
+            minHeight: 0,   // phone: two charts share the height
+        },
         display: 'flex',
         flexDirection: 'column',
-        background: colors.glass,
-        backdropFilter: 'blur(18px)',
-        border: `1px solid ${colors.border}`,
-        borderRadius: rem(sizes.radius + 2),
-        boxShadow: `0 10px 40px ${colors.shadow}`,
+        background: colors.surface,
+        borderRadius: rem(4),
         overflow: 'hidden',
-        // Thin gradient line on top: tells the two panels apart at a glance.
-        '&::before': {
-            content: '""',
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 2,
-            background: gradients.accent,
-            opacity: 0.85,
-        },
-    },
-    partner: {
-        '&::before': {
-            background: `linear-gradient(90deg, ${colors.cyan}, transparent)`,
-        },
-    },
-    header: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: rem(10),
-        padding: [rem(12), rem(14), rem(6)],
-        minHeight: rem(54),
-    },
-    titleBlock: {
-        display: 'flex',
-        flexDirection: 'column',
-        minWidth: 0,
-        lineHeight: 1.2,
-        '& h2': {
-            fontSize: sizes.base,
-            whiteSpace: 'nowrap',
-        },
-    },
-    meta: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: rem(6),
-        fontFamily: fonts.mono,
-        fontSize: sizes.tiny,
-        color: colors.textDim,
-    },
-    badge: {
-        padding: [rem(1), rem(7)],
-        borderRadius: rem(6),
-        border: `1px solid ${colors.border}`,
-        color: colors.textMuted,
-        whiteSpace: 'nowrap',
-    },
-    roleBadge: {
-        padding: [rem(1), rem(7)],
-        borderRadius: rem(6),
-        background: colors.accentSoft,
-        color: colors.text,
-        fontFamily: fonts.font,
-        fontWeight: sizes.weight600,
-        textTransform: 'uppercase',
-        letterSpacing: '0.06em',
-        fontSize: sizes.tiny - 1,
     },
     '@keyframes livePulse': {
         '0%': {boxShadow: `0 0 0 0 ${colors.bull}`},
         '70%': {boxShadow: '0 0 0 5px transparent'},
         '100%': {boxShadow: '0 0 0 0 transparent'},
     },
-    live: {
+    title: {
+        fontWeight: 400,   // TradingView: the symbol title is not bold
+    },
+    // Logo + name: a click opens the symbol search for this chart (TradingView's legend does that).
+    symbolButton: {
         display: 'inline-flex',
         alignItems: 'center',
-        gap: rem(5),
-        padding: [rem(1), rem(7)],
-        borderRadius: rem(6),
-        fontFamily: fonts.font,
-        fontWeight: sizes.weight600,
-        fontSize: sizes.tiny - 1,
-        letterSpacing: '0.06em',
-        textTransform: 'uppercase',
-        whiteSpace: 'nowrap',
-    },
-    liveDot: {
-        width: rem(6),
-        height: rem(6),
-        borderRadius: '50%',
-        background: 'currentColor',
-    },
-    live_live: {
-        background: colors.bullSoft,
-        color: colors.bull,
-        '& $liveDot': {
-            animation: '$livePulse 1.6s ease-out infinite',
-            [reducedMotion]: {
-                animation: 'none',
-            },
+        gap: 'inherit',
+        margin: [-2, -4],
+        padding: [2, 4],
+        border: 'none',
+        borderRadius: 4,
+        background: 'transparent',
+        color: 'inherit',
+        font: 'inherit',
+        cursor: 'pointer',
+        pointerEvents: 'auto',
+        '&:hover:not(:disabled)': {
+            background: 'rgba(255, 255, 255, 0.08)',
+        },
+        '&:disabled': {
+            cursor: 'default',
         },
     },
-    live_idle: {
-        background: colors.surfaceHover,
-        color: colors.textMuted,
-    },
-    live_connecting: {
-        background: colors.surfaceHover,
-        color: colors.warning,
-    },
-    live_offline: {
-        background: colors.bearSoft,
-        color: colors.bear,
-    },
     replay: {
-        background: colors.cyanSoft,
         color: colors.cyan,
+        fontWeight: sizes.weight600,
+    },
+    // Feed status as a small dot after the source (hover: what it means).
+    dot: {
+        width: rem(7),
+        height: rem(7),
+        marginLeft: rem(2),
+        borderRadius: '50%',
+        flexShrink: 0,
+    },
+    dot_live: {
+        background: colors.bull,
+        animation: '$livePulse 1.6s ease-out infinite',
+        [reducedMotion]: {
+            animation: 'none',
+        },
+    },
+    dot_idle: {
+        background: colors.textDim,
+    },
+    dot_connecting: {
+        background: colors.warning,
+    },
+    dot_offline: {
+        background: colors.bear,
     },
     picking: {
         cursor: 'crosshair',
@@ -143,25 +90,15 @@ export const useChartPanelStyles = createUseStyles({
         borderLeft: `2px dashed ${colors.cyan}`,
         pointerEvents: 'none',
     },
-    roleBadgePartner: {
-        background: colors.cyanSoft,
+    // The part that replay will hide: dimmed like TradingView (the price scale stays clear).
+    pickDim: {
+        position: 'absolute',
+        zIndex: 2,
+        background: 'rgba(10, 13, 22, 0.62)',
+        pointerEvents: 'none',
     },
-    price: {
-        marginLeft: 'auto',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'flex-end',
-        fontFamily: fonts.mono,
-        fontVariantNumeric: 'tabular-nums',
-        lineHeight: 1.2,
-    },
-    last: {
-        fontSize: sizes.large,
-        fontWeight: sizes.weight600,
-    },
-    change: {
-        fontSize: sizes.small,
-        whiteSpace: 'nowrap',
+    pickDimLight: {
+        background: 'rgba(255, 255, 255, 0.62)',
     },
     up: {
         color: colors.bull,
@@ -173,10 +110,30 @@ export const useChartPanelStyles = createUseStyles({
         position: 'relative',
         flex: 1,
         minHeight: 0,
+        '--lg-text': colors.text,
+        '--lg-dim': colors.textDim,
+        '--lg-hover': 'rgba(30, 30, 30, 0.85)',
+        '--lg-line': colors.border,
+        '--lg-button': colors.surfaceHover,
+        '--lg-button-text': colors.white,
+        '--lg-fold': 'rgba(15, 15, 15, 0.7)',
+        '--lg-fold-line': colors.borderStrong,
+    },
+    // Light chart background: dark legend text, light hover boxes.
+    bodyLight: {
+        '--lg-text': '#131722',
+        '--lg-dim': '#9598A1',
+        '--lg-hover': 'rgba(255, 255, 255, 0.92)',
+        '--lg-line': '#E0E3EB',
+        '--lg-button': '#F0F3FA',
+        '--lg-button-text': '#131722',
+        '--lg-fold': 'rgba(255, 255, 255, 0.9)',
+        '--lg-fold-line': '#D1D4DC',
     },
     canvas: {
         position: 'absolute',
-        inset: `${rem(30)} 0 0 0`,
+        inset: 0,   // the legend floats over the chart
+        zIndex: 0,  // own layer: the chart's canvases (z-index 2 inside) stay under the legend
     },
     tip: {
         position: 'absolute',
@@ -193,7 +150,7 @@ export const useChartPanelStyles = createUseStyles({
     },
     history: {
         position: 'absolute',
-        top: rem(36),
+        top: rem(30),
         left: '50%',
         transform: 'translateX(-50%)',
         zIndex: 3,

@@ -1,5 +1,4 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {AnimatePresence, motion} from 'framer-motion';
+import {MouseEvent as ReactMouseEvent, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import classNames from 'classnames';
 import {
     CandlestickData,
@@ -12,38 +11,69 @@ import {
     ISeriesMarkersPluginApi,
     LogicalRange,
     MouseEventParams,
+    PriceScaleMode,
     Time,
     UTCTimestamp,
 } from 'lightweight-charts';
+import {useDispatch} from 'react-redux';
 import {useStore} from 'store/store.config';
+import {removeTechnical, updateTechnical} from 'store/store.reducer';
 import {
     candleOptions,
     chartOptions,
     INITIAL_VISIBLE_BARS,
     LOAD_MORE_THRESHOLD,
+    AUTO_SCALE_EVENT,
     TF_SECONDS,
+    isSecondsTf,
 } from 'core/configs/chart.config';
 import colors from 'assets/styles/abstracts/color';
-import {formatTime, LOCALE_BY_LANG, toChartTime} from 'core/helpers/time-zone';
-import {detectPrecision, formatPercent, formatPrice} from 'core/helpers/price-format';
+import {formatTime, LOCALE_BY_LANG, tickMarkText, toChartTime} from 'core/helpers/time-zone';
+import {detectPrecision, formatPrice} from 'core/helpers/price-format';
 import LoaderComponent from 'core/shared/loader/loader.component';
 import useLocalization from 'assets/lang';
-import {useGetCandleHistory, useGetIndicators, useGetReplayFrames} from '../../actions/chart.query';
+import SymbolLogo from 'assets/images/icons/symbol-logo.icon';
+import {useGetCandleHistory, useGetCompareCandles, useGetIndicators, useGetReplayFrames} from '../../actions/chart.query';
 import {indexAtOrBefore, mergeBars, mergePages, parseSource} from '../../helpers/bars';
 import {flattenFrames, frameToBar, lastPerCandle, PREFETCH_FRAMES, useThrottled} from '../../helpers/replay';
 import {useLiveFeed} from '../../helpers/live-feed';
+import {attachPriceScaleWheel} from '../../helpers/price-scale-wheel';
+import {IDrawing} from '../../helpers/drawings/drawings';
 import {ChartMapper} from '../../helpers/drawings/mapper';
 import {DrawingsPrimitive} from '../../helpers/drawings/drawings-primitive';
 import {useDrawingInteraction} from '../../helpers/drawings/use-drawing-interaction';
-import {luminance} from '../../helpers/drawings/tools';
-import DrawingEditorComponent from '../drawing-editor/drawing-editor.component';
+import {luminance, newDrawingId} from '../../helpers/drawings/tools';
+import DrawingSettingsComponent from '../drawing-settings/drawing-settings.component';
+import ChartNavComponent from '../chart-nav/chart-nav.component';
+import ChartMenuComponent from '../chart-menu/chart-menu.component';
+import {IChartMenuState} from '../chart-menu/chart-menu';
+import {IPaperOrderType, IPaperSide} from '../../models/paper-account.model';
+import PaperOverlayComponent from '../paper-overlay/paper-overlay.component';
+import {IOverlayGeometry, IPaperDraft} from '../paper-overlay/paper-overlay';
+import {bracketDistance, pendingType, readInstantOrders, symbolName} from '../../helpers/paper';
+import {IPanelSnapshot, IRect, paintPaper} from '../../helpers/snapshot';
 import {BoxesPrimitive} from '../../helpers/boxes-primitive';
-import {buildOverlays, IOverlayNote} from '../../helpers/overlays';
-import {IBar, IGetIndicatorsParams, ILiveState} from '../../chart';
+import {BarCountdownPrimitive} from '../../helpers/bar-countdown-primitive';
+import {DisplaySeries} from '../../helpers/chart-type';
+import {buildOverlays, htfTimeLabel, IOverlayNote, withFormingHtf} from '../../helpers/overlays';
+import {useSubTfBars} from '../../helpers/use-sub-tf-bars';
+import {DEFAULT_INDICATOR_PARAMS} from '../../helpers/indicator-params';
+import {IBar, IGetIndicatorsParams, IIndicatorParams, ILiveState} from '../../chart';
+import {TECHNICAL_BY_ID, technicalTitle} from '../../helpers/technicals/catalog';
+import {ITechnicalView, useTechnicals} from '../../helpers/technicals/use-technicals';
 import OhlcLegendComponent from '../ohlc-legend/ohlc-legend.component';
+import BuySellComponent from '../buy-sell/buy-sell.component';
+import IndicatorLegendComponent from '../indicator-legend/indicator-legend.component';
+import LegendRowComponent from '../indicator-legend/legend-row.component';
+import {useIndicatorLegendStyles} from '../indicator-legend/indicator-legend.style';
+import {ILegendValue} from '../indicator-legend/indicator-legend';
+import {tfLabel} from '../chart-toolbar/chart-toolbar.component';
 import PanelStateComponent from '../panel-state/panel-state.component';
 import {useChartPanelStyles} from './chart-panel.style';
 import {IChartPanel} from './chart-panel';
+
+const toRect = (r: DOMRect): IRect => ({x: r.left, y: r.top, w: r.width, h: r.height});
+const compact = new Intl.NumberFormat('en-US', {notation: 'compact', maximumFractionDigits: 2});
 
 // Live bars kept per chart; older ones are in the stored history by then.
 const LIVE_KEEP = 3000;
@@ -53,6 +83,15 @@ const LIVE_RENDER_MS = 200;
 const REPLAY_BATCH = 40;
 // Replay: indicators are asked again no more often than this while the clock runs.
 const REPLAY_INDICATORS_MS = 800;
+// Empty bars right of the last one at first sight. With SD on they leave room for its HTF candles
+// (Pine startOffset 25 + 4 candles, 4 bars apart, + the TF tag / 0.5 line).
+const RIGHT_PAD_BARS = 4;
+// SD: room for the HTF candle groups right of the last bar (Pine offsets) plus their labels.
+const sdRightPad = (p: IIndicatorParams): number => {
+    const groups = 1 + Number(p.sdExtra1On) + Number(p.sdExtra2On);
+    const step = p.sdNumCandles * p.sdSpacing + p.sdSpacing * 3;
+    return p.sdStartOffset + (groups - 1) * step + p.sdNumCandles * p.sdSpacing + 9;
+};
 
 // Tooltip of an indicator marker, shown while the pointer is on it (as on TradingView).
 interface ITip {
@@ -69,7 +108,8 @@ interface IShown {
 }
 
 function ChartPanelComponent({
-    instrumentId, title, role, tf, timeZone, registerSync, indicators, draw, replay, picking, onPick,
+    instrumentId, title, sourceName, hasLive, role, tf, timeZone, registerSync, indicators, draw, replay, picking, onPick, paper, trade, snapshotKey, onSnapshotRegister,
+    onIndicatorSettings, onIndicatorHide, onIndicatorRemove, onIndicatorFavorite, indicatorFavorite, onIndicatorRefresh, onChartSettings, onSymbolClick, indicatorLegend, onTechnicalSettings,
 }: IChartPanel) {
 
     const translate = useLocalization();
@@ -81,9 +121,25 @@ function ChartPanelComponent({
     const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
     const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
     const boxesRef = useRef<BoxesPrimitive | null>(null);
+    const countdownRef = useRef<BarCountdownPrimitive | null>(null);
+    const displayRef = useRef<DisplaySeries | null>(null);   // bars / line / area / ... over the hidden candles
     const drawingsRef = useRef<DrawingsPrimitive | null>(null);
     const mapperRef = useRef<ChartMapper | null>(null);
     const tfRef = useRef(tf);
+    const sdOn = !!indicators?.modules.includes('sd');
+    const rightPad = sdOn ? sdRightPad(indicators?.style ?? DEFAULT_INDICATOR_PARAMS) : RIGHT_PAD_BARS;
+    const rightPadRef = useRef(rightPad);
+    // More HTF groups (#2 / #3 switched on): widen the empty space right of the last bar to fit them.
+    useEffect(() => {
+        const grew = rightPad > rightPadRef.current;
+        rightPadRef.current = rightPad;
+        const timeScale = chartRef.current?.timeScale();
+        const range = timeScale?.getVisibleLogicalRange();
+        const count = chartTimesRef.current.length;
+        if (grew && timeScale && range && count && range.to > count - 1) {
+            timeScale.setVisibleLogicalRange({from: range.from, to: count + rightPad});
+        }
+    }, [rightPad]);
     tfRef.current = tf;
     const shownRef = useRef<IShown>({key: '', first: null, length: 0});
     // Parallel arrays of what the chart holds: chart (display) times and the real bars.
@@ -114,6 +170,8 @@ function ChartPanelComponent({
     const onPickRef = useRef(onPick);
     onPickRef.current = onPick;
     const [pickX, setPickX] = useState<number | null>(null);
+    // Replay chooser: the bars right of the hovered one (hidden after the click) are dimmed up to the price scale.
+    const [pickDim, setPickDim] = useState<{left: number; width: number} | null>(null);
 
     const {data, isLoading, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage} =
         useGetCandleHistory(instrumentId, tf, replay?.anchor ?? null);
@@ -141,7 +199,9 @@ function ChartPanelComponent({
     }, [data, replayAnchor, replayPage0, tf]);
     const firstPage = data?.pages[0];
     const source = parseSource(firstPage?.source ?? null);
-    const precision = useMemo(() => detectPrecision(bars.map((b) => b.close)), [bars]);
+    const detectedPrecision = useMemo(() => detectPrecision(bars.map((b) => b.close)), [bars]);
+    // Settings › Symbol › Precision overrides what the prices themselves show.
+    const precision = draw.appearance.precision ?? detectedPrecision;
 
     useEffect(() => {
         loadMoreRef.current = () => {
@@ -165,9 +225,13 @@ function ChartPanelComponent({
         const boxes = new BoxesPrimitive();
         series.attachPrimitive(boxes);
         boxesRef.current = boxes;
+        const countdown = new BarCountdownPrimitive();
+        series.attachPrimitive(countdown);
+        countdownRef.current = countdown;
+        displayRef.current = new DisplaySeries(chart);
         // The user's drawings: real UTC times of the bars on screen map them to pixels.
         const mapper = new ChartMapper(chart, series, () => shownBarsRef.current, () => TF_SECONDS[tfRef.current] ?? 60);
-        const drawingsLayer = new DrawingsPrimitive(mapper, {target: '', stop: '', rr: 'RR', text: ''});
+        const drawingsLayer = new DrawingsPrimitive(mapper, {amount: '', pnl: '', openPnl: '', qty: '', rr: '', target: '', stop: '', closedPnl: '', text: ''});
         series.attachPrimitive(drawingsLayer);
         mapperRef.current = mapper;
         drawingsRef.current = drawingsLayer;
@@ -197,13 +261,21 @@ function ChartPanelComponent({
             if (pickingRef.current) {
                 const x = time === undefined ? null : chart.timeScale().timeToCoordinate(time as Time);
                 setPickX(x === null ? null : x);
+                const plotWidth = chart.timeScale().width();
+                const left = x === null ? null : x + chart.timeScale().options().barSpacing / 2;
+                setPickDim(left === null || left >= plotWidth ? null : {left, width: plotWidth - left});
             }
             // Marker tooltip: only when the pointer is on the marker above the high / below the low.
             let next: ITip | null = null;
             const bar = index !== null && index >= 0 ? shownBarsRef.current[index] : undefined;
             const list = bar ? notesRef.current.get(bar.time) : undefined;
             const point = param.point;
-            if (bar && list?.length && point && time !== undefined && chartTimesRef.current[index as number] === time) {
+            // SD dots of the HTF candles right of the last bar.
+            const hit = point ? boxes.htfDotAt(point.x, point.y) : null;
+            if (hit && hit.dot.tooltip) {
+                const below = hit.dot.side === 'bull';
+                next = {x: hit.x, y: below ? hit.y + 8 : hit.y - 8, below, lines: [hit.dot.tooltip]};
+            } else if (bar && list?.length && point && time !== undefined && chartTimesRef.current[index as number] === time) {
                 const x = chart.timeScale().timeToCoordinate(time as Time);
                 const yHigh = series.priceToCoordinate(bar.high);
                 const yLow = series.priceToCoordinate(bar.low);
@@ -223,32 +295,260 @@ function ChartPanelComponent({
         chart.timeScale().subscribeVisibleLogicalRangeChange(handleRange);
         chart.subscribeCrosshairMove(handleMove);
         chart.subscribeClick(handleClick);
+        const detachWheel = attachPriceScaleWheel(element, chart, series);
 
         return () => {
+            detachWheel();
             chart.timeScale().unsubscribeVisibleLogicalRangeChange(handleRange);
             chart.unsubscribeCrosshairMove(handleMove);
             chart.unsubscribeClick(handleClick);
+            countdown.dispose();
             chart.remove();
             chartRef.current = null;
             seriesRef.current = null;
             markersRef.current = null;
             boxesRef.current = null;
+            countdownRef.current = null;
+            displayRef.current = null;
             drawingsRef.current = null;
             mapperRef.current = null;
         };
     }, []);
 
+    // Demo account: the order / position lines over the chart, and their pixel <-> price mapping.
+    const precisionRef = useRef(precision);
+    const barTimesRef = useRef<{bars: IBar[]; times: number[]}>({bars: [], times: []});
+    precisionRef.current = precision;
+    const overlayGeometry = useMemo<IOverlayGeometry>(() => ({
+        y: (price) => seriesRef.current?.priceToCoordinate(price) ?? null,
+        price: (y) => seriesRef.current?.coordinateToPrice(y) ?? null,
+        // The candle a time falls in; inside the forming (last) candle: that candle.
+        x: (time) => {
+            const bars = shownBarsRef.current;
+            if (barTimesRef.current.bars !== bars) {
+                barTimesRef.current = {bars, times: bars.map((b) => b.time)};
+            }
+            const i = indexAtOrBefore(barTimesRef.current.times, time);
+            return i >= 0 && bars[i] ? mapperRef.current?.x(bars[i].time) ?? null : null;
+        },
+        plotWidth: () => chartRef.current?.timeScale().width() ?? 0,
+        round: (price) => Number(price.toFixed(precisionRef.current)),
+        format: (price) => price.toFixed(precisionRef.current),
+        market: () => shownBarsRef.current[shownBarsRef.current.length - 1]?.close ?? null,
+        distance: () => bracketDistance(shownBarsRef.current),
+    }), []);
+    // Right click: TradingView's chart menu at the clicked price.
+    const [tradeMenu, setTradeMenu] = useState<IChartMenuState | null>(null);
+    const selectDrawingRef = useRef<(id: string | null) => void>(() => undefined);
+    const handleContextMenu = useCallback((e: ReactMouseEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        const series = seriesRef.current;
+        const bars = shownBarsRef.current;
+        const last = bars[bars.length - 1];
+        const body = e.currentTarget.parentElement?.getBoundingClientRect();
+        const canvas = e.currentTarget.getBoundingClientRect();
+        if (!series || !body || draw.tool !== 'cursor') {
+            return;
+        }
+        const raw = series.coordinateToPrice(e.clientY - canvas.top);
+        if (raw === null || raw <= 0) {
+            return;
+        }
+        // On a drawing: it gets selected and the menu is the drawing's own (TradingView).
+        const hit = draw.hideAll ? null : drawingsRef.current?.findAt(e.clientX - canvas.left, e.clientY - canvas.top) ?? null;
+        if (hit) {
+            selectDrawingRef.current(hit.id);
+        }
+        // On the indicator's own objects (an SMT-F box, an SMT line): the indicator's menu.
+        const onIndicator = !hit && !!onIndicatorSettings
+            && !!boxesRef.current?.hitAt(e.clientX - canvas.left, e.clientY - canvas.top);
+        setTradeMenu({
+            x: e.clientX - body.left,
+            y: e.clientY - body.top,
+            price: Number(raw.toFixed(precision)),
+            market: last?.close ?? null,
+            drawingId: hit?.id,
+            indicator: onIndicator,
+        });
+    }, [draw.tool, draw.hideAll, precision, onIndicatorSettings]);
+    // Reset chart view: the default bar spacing at the latest bar, the price scale back to auto.
+    const handleResetView = useCallback(() => {
+        const chart = chartRef.current;
+        if (!chart) {
+            return;
+        }
+        chart.timeScale().resetTimeScale();
+        chart.priceScale('right').applyOptions({autoScale: true});
+    }, []);
+    // TradingView's navigation buttons: shown while the pointer is in the lower part of the chart.
+    const [navShown, setNavShown] = useState(false);
+    const handleNavHover = useCallback((e: ReactMouseEvent<HTMLElement>) => {
+        const box = containerRef.current?.getBoundingClientRect();
+        const near = !!box && e.clientY > box.bottom - 150 && e.clientY < box.bottom - 26
+            && e.clientX < box.left + (chartRef.current?.timeScale().width() ?? box.width);
+        setNavShown((v) => (v === near ? v : near));
+    }, []);
+    const handleNavLeave = useCallback(() => setNavShown(false), []);
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            const el = e.target as HTMLElement | null;
+            if (e.altKey && e.code === 'KeyR' && !el?.closest('input, textarea, [contenteditable="true"]')) {
+                e.preventDefault();
+                handleResetView();
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [handleResetView]);
+    const handleRemoveDrawings = useCallback(() => {
+        draw.drawings.forEach((d) => draw.remove(d.id));
+    }, [draw]);
+    const handleCloseMenu = useCallback(() => setTradeMenu(null), []);
+    // Camera: the chart's own screenshot (candles, indicator, drawings) + the demo lines painted on it.
+    const snapshotRef = useRef<() => IPanelSnapshot | null>(() => null);
+    snapshotRef.current = () => {
+        const chart = chartRef.current;
+        const el = containerRef.current;
+        if (!chart || !el) {
+            return null;
+        }
+        const canvas = chart.takeScreenshot();
+        const ctx = canvas.getContext('2d');
+        if (ctx && paper) {
+            ctx.save();
+            const scale = canvas.width / Math.max(1, el.clientWidth);
+            ctx.scale(scale, scale);
+            paintPaper(ctx, paper.orders, paper.positions, paper.lotSize, overlayGeometry, (side, type) =>
+                `${translate(side === 'buy' ? 'paper_buy' : 'paper_sell')} ${translate(`paper_type_${type}`)}`.toUpperCase());
+            ctx.restore();
+        }
+        const bars = shownBarsRef.current;
+        const last = bars[bars.length - 1];
+        const f = (v: number) => formatPrice(v, precision);
+        return {
+            canvas,
+            title: `${symbolName(instrumentId)} ${title} · ${tf} · ${sourceName}${replay ? ' · Replay' : ''}`,
+            subtitle: last ? `O ${f(last.open)}  H ${f(last.high)}  L ${f(last.low)}  C ${f(last.close)}` : '',
+            rect: toRect(el.getBoundingClientRect()),
+            panelRect: toRect((el.closest('section') ?? el.parentElement?.parentElement ?? el).getBoundingClientRect()),
+        };
+    };
+    useEffect(() => {
+        if (!snapshotKey || !onSnapshotRegister) {
+            return undefined;
+        }
+        onSnapshotRegister(snapshotKey, () => snapshotRef.current());
+        return () => onSnapshotRegister(snapshotKey, null);
+    }, [snapshotKey, onSnapshotRegister]);
+    // Right-click order waiting on the chart for ✓ (sent) or ✕ / Esc (dropped).
+    const [draft, setDraft] = useState<IPaperDraft | null>(null);
+    const handleDraftCancel = useCallback(() => setDraft(null), []);
+    const handleDraftSend = useCallback(() => {
+        if (!draft || !trade) {
+            return;
+        }
+        const bars = shownBarsRef.current;
+        const market = bars[bars.length - 1]?.close ?? draft.entry;
+        trade.onOrder({
+            instrument: draft.instrument, side: draft.side, type: pendingType(draft.side, draft.entry, market),
+            qty: draft.qty, price: draft.entry, tp: draft.tp, sl: draft.sl,
+        });
+        setDraft(null);
+    }, [draft, trade]);
+    useEffect(() => {
+        if (!draft) {
+            return undefined;
+        }
+        const onKey = (e: KeyboardEvent) => {
+            const el = e.target as HTMLElement | null;
+            if (e.key === 'Escape' && !(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'))) {
+                e.preventDefault();
+                e.stopPropagation();
+                setDraft(null);
+            }
+        };
+        window.addEventListener('keydown', onKey, true);
+        return () => window.removeEventListener('keydown', onKey, true);
+    }, [draft]);
+    const handleMenuOrder = useCallback((side: IPaperSide, type: IPaperOrderType, price: number) => {
+        setTradeMenu(null);
+        const d = bracketDistance(shownBarsRef.current);
+        const s = side === 'buy' ? 1 : -1;
+        const round = (v: number) => Number(v.toFixed(precision));
+        const order = {
+            instrumentId, side, type, qty: trade?.qtyFor(instrumentId) ?? 1, price, tp: round(price + 2 * d * s), sl: round(price - d * s),
+        };
+        if (readInstantOrders()) {
+            trade?.onOrder({instrument: instrumentId, side, type, qty: order.qty, price, tp: order.tp, sl: order.sl});
+        } else {
+            const bars = shownBarsRef.current;
+            setDraft({
+                instrument: instrumentId, side, qty: order.qty, entry: price, tp: order.tp, sl: order.sl,
+                time: bars[bars.length - 1]?.time ?? Date.now() / 1000,
+            });
+        }
+    }, [trade, instrumentId, precision]);
+    const handleMenuTicket = useCallback((side: IPaperSide, price: number) => {
+        setTradeMenu(null);
+        trade?.onTicket({instrument: instrumentId, side, price});
+    }, [trade, instrumentId]);
+    const formatMenuPrice = useCallback((price: number) => formatPrice(price, precision), [precision]);
+
     useEffect(() => {
         drawingsRef.current?.setLabels({
-            target: translate('draw_target'),
-            stop: translate('draw_stop'),
-            rr: 'RR',
+            amount: translate('draw_pos_amount'),
+            pnl: translate('draw_pos_pnl'),
+            openPnl: translate('draw_pos_open_pnl'),
+            qty: translate('draw_pos_qty'),
+            rr: translate('draw_pos_rr'),
+            target: translate('draw_pos_target'),
+            stop: translate('draw_pos_stop'),
+            closedPnl: translate('draw_pos_closed_pnl'),
             text: translate('draw_text_placeholder'),
         });
     }, [translate]);
 
     // Background, grid and candle colours from the chart settings.
     const {appearance} = draw;
+    const scaleMode = useStore('scaleMode');
+    const chartType = useStore('chartType');
+
+    // Cursor kinds: dot and arrow hide the crosshair lines; arrow also its axis labels (TradingView).
+    useEffect(() => {
+        const lines = draw.cursorMode === 'cross';
+        const labels = draw.cursorMode !== 'arrow';
+        chartRef.current?.applyOptions({crosshair: {
+            vertLine: {visible: lines, labelVisible: labels},
+            horzLine: {visible: lines, labelVisible: labels},
+        }});
+    }, [draw.cursorMode]);
+
+    // Under the last price: time left until the forming bar closes (not in replay: no real clock there).
+    useEffect(() => {
+        const last = shownBars[shownBars.length - 1];
+        const step = TF_SECONDS[tf];
+        countdownRef.current?.set(!last || !step || replayOn || !appearance.countdown ? null : {
+            price: last.close,
+            closesAt: last.time + step,
+            // line / area: the price label is blue there, so is this one
+            color: chartType === 'line' || chartType === 'area' ? '#2962ff'
+                : last.close >= last.open ? appearance.upColor : appearance.downColor,
+            index: shownBars.length - 1,
+        });
+    }, [shownBars, tf, replayOn, appearance.upColor, appearance.downColor, appearance.countdown, chartType]);
+
+    // TradingView's % / log buttons under the price axis; 'auto' fits the prices again.
+    useEffect(() => {
+        const mode = scaleMode === 'log' ? PriceScaleMode.Logarithmic
+            : scaleMode === 'percent' ? PriceScaleMode.Percentage : PriceScaleMode.Normal;
+        chartRef.current?.priceScale('right').applyOptions({mode});
+    }, [scaleMode]);
+
+    useEffect(() => {
+        const handleAuto = () => chartRef.current?.priceScale('right').applyOptions({autoScale: true});
+        window.addEventListener(AUTO_SCALE_EVENT, handleAuto);
+        return () => window.removeEventListener(AUTO_SCALE_EVENT, handleAuto);
+    }, []);
     useEffect(() => {
         const chart = chartRef.current;
         const series = seriesRef.current;
@@ -257,31 +557,85 @@ function ChartPanelComponent({
         }
         const custom = appearance.background !== 'default';
         const light = custom && luminance(appearance.background) > 0.6;
-        const gridColor = light ? 'rgba(42, 46, 57, 0.07)' : colors.chartGrid;
-        const border = light ? 'rgba(42, 46, 57, 0.18)' : colors.border;
+        // Colours still at their dark-theme defaults switch to light ones on a light background.
+        const onLight = (color: string, dark: string, lightColor: string) => (light && color === dark ? lightColor : color);
+        const gridColor = (color: string) => onLight(color, colors.chartGrid, 'rgba(42, 46, 57, 0.07)');
+        drawingsRef.current?.setHandleFill(custom ? appearance.background : '#131722');
+        const border = onLight(appearance.scaleLineColor, colors.border, 'rgba(42, 46, 57, 0.18)');
+        const top = custom ? appearance.background : '#000000';
         chart.applyOptions({
             layout: {
-                background: {type: ColorType.Solid, color: custom ? appearance.background : 'transparent'},
-                textColor: light ? '#434651' : colors.textMuted,
+                background: appearance.bgType === 'gradient'
+                    ? {type: ColorType.VerticalGradient, topColor: top, bottomColor: appearance.background2}
+                    : {type: ColorType.Solid, color: custom ? appearance.background : 'transparent'},
+                textColor: onLight(appearance.scaleTextColor, colors.paneIcon, '#434651'),
+                fontSize: appearance.scaleFontSize,
+                attributionLogo: appearance.watermark,
             },
             grid: {
-                vertLines: {visible: appearance.grid, color: gridColor},
-                horzLines: {visible: appearance.grid, color: gridColor},
+                vertLines: {visible: appearance.vertGrid, color: gridColor(appearance.vertGridColor)},
+                horzLines: {visible: appearance.horzGrid, color: gridColor(appearance.horzGridColor)},
+            },
+            crosshair: {
+                vertLine: {color: appearance.crosshairColor, style: appearance.crosshairStyle},
+                horzLine: {color: appearance.crosshairColor, style: appearance.crosshairStyle},
             },
             rightPriceScale: {borderColor: border},
             timeScale: {borderColor: border},
         });
+        // Candles / hollow candles: this series draws them. Other types: it turns invisible, the display series draws.
+        const own = DisplaySeries.drawsItself(chartType);
+        const none = 'rgba(0, 0, 0, 0)';
+        const pick = (on: boolean, color: string) => (own && on ? color : none);
+        const a = appearance;
         series.applyOptions({
-            upColor: appearance.upColor,
-            downColor: appearance.downColor,
-            borderUpColor: appearance.upColor,
-            borderDownColor: appearance.downColor,
-            wickUpColor: appearance.upColor,
-            wickDownColor: appearance.downColor,
+            upColor: chartType === 'hollow' ? none : pick(a.showBody, a.upColor),
+            downColor: pick(a.showBody, a.downColor),
+            borderVisible: true,
+            // Hollow candles are only their outline: it stays even with Borders off.
+            borderUpColor: pick(a.showBorders || chartType === 'hollow', a.borderUpColor),
+            borderDownColor: pick(a.showBorders || chartType === 'hollow', a.borderDownColor),
+            wickVisible: true,
+            wickUpColor: pick(a.showWick, a.wickUpColor),
+            wickDownColor: pick(a.showWick, a.wickDownColor),
+            lastValueVisible: own && a.lastPriceLabel,
+            priceLineVisible: own && a.lastPriceLine,
         });
-    }, [appearance]);
+        displayRef.current?.setLastValue(a.lastPriceLabel, a.lastPriceLine);
+        displayRef.current?.setType(chartType, {
+            up: a.upColor, down: a.downColor,
+            bodyUp: a.showBody ? a.upColor : none, bodyDown: a.showBody ? a.downColor : none,
+            borderUp: a.showBorders ? a.borderUpColor : none, borderDown: a.showBorders ? a.borderDownColor : none,
+            wickUp: a.showWick ? a.wickUpColor : none, wickDown: a.showWick ? a.wickDownColor : none,
+        });
+    }, [appearance, chartType]);
 
-    const {selected: selectedDrawing} = useDrawingInteraction({
+    // Settings window of one drawing, kept as it was when opened (Cancel goes back to it).
+    const [settingsFor, setSettingsFor] = useState<IDrawing | null>(null);
+    const drawingsListRef = useRef(draw.drawings);
+    drawingsListRef.current = draw.drawings;
+    const handleOpenSettings = useCallback(
+        (id: string) => {
+            setSettingsFor(drawingsListRef.current.find((d) => d.id === id) ?? null);
+        },
+        [],
+    );
+    const handleCloseSettings = useCallback(
+        () => {
+            setSettingsFor(null);
+        },
+        [],
+    );
+    const formatDrawingPrice = useCallback(
+        (price: number) => mapperRef.current?.format(price) ?? String(price),
+        [],
+    );
+
+    useEffect(() => {
+        drawingsRef.current?.setTf(tf);
+    }, [tf]);
+
+    const {select: selectDrawing} = useDrawingInteraction({
         panelId: `${role}:${instrumentId}`,
         instrument: instrumentId,
         containerRef,
@@ -291,13 +645,33 @@ function ChartPanelComponent({
         tool: draw.tool,
         magnet: draw.magnet,
         hideAll: draw.hideAll,
+        cursorMode: draw.cursorMode,
+        lockAll: draw.lockAll,
+        stayInDrawing: draw.stayInDrawing,
         defaults: appearance,
         drawings: draw.drawings,
         upsert: draw.upsert,
         remove: draw.remove,
         undo: draw.undo,
         onToolDone: draw.onToolDone,
+        onOpenSettings: handleOpenSettings,
     });
+    selectDrawingRef.current = selectDrawing;
+    // The right-clicked drawing's menu: settings, order, clone, lock, hide, remove.
+    const menuDrawing = tradeMenu?.drawingId ? draw.drawings.find((d) => d.id === tradeMenu.drawingId) ?? null : null;
+    const drawingMenu = menuDrawing
+        ? {
+            locked: menuDrawing.locked,
+            canTrade: !!draw.onTrade && (menuDrawing.type === 'long' || menuDrawing.type === 'short'),
+            onSettings: () => handleOpenSettings(menuDrawing.id),
+            onTrade: () => draw.onTrade?.(menuDrawing),
+            onClone: () => draw.upsert({...menuDrawing, id: newDrawingId(), locked: false,
+                created: Math.floor(Date.now() / 1000)}),
+            onLock: () => draw.upsert({...menuDrawing, locked: !menuDrawing.locked}),
+            onHide: () => draw.upsert({...menuDrawing, hidden: true}),
+            onRemove: () => draw.remove(menuDrawing.id),
+        }
+        : undefined;
 
     const barAt = useCallback(
         (chartTime: number) => {
@@ -321,19 +695,30 @@ function ChartPanelComponent({
         if (!chart || !series || !element) {
             return undefined;
         }
-        return registerSync(`${role}:${instrumentId}`, {chart, series, element, barAt, setHover});
+        return registerSync(`${role}:${instrumentId}`, {
+            chart, series, element, barAt, setHover,
+            indexAt: (chartTime: number) => indexAtOrBefore(chartTimesRef.current, chartTime),
+            timeAt: (index: number) => chartTimesRef.current[index] ?? null,
+            lastIndex: () => chartTimesRef.current.length - 1,
+        });
     }, [registerSync, role, instrumentId, barAt, setHover]);
 
     // Axis and crosshair labels: the bars are already shifted into the chosen zone, so format as UTC.
+    // Second intervals show the seconds on the axis and the crosshair, as TradingView does.
     useEffect(() => {
         const locale = LOCALE_BY_LANG[lang] ?? 'en-GB';
+        const seconds = isSecondsTf(tf);
         chartRef.current?.applyOptions({
             localization: {
                 locale,
-                timeFormatter: (time: Time) => formatTime(time as number, 'UTC', lang),
+                timeFormatter: (time: Time) => formatTime(time as number, 'UTC', lang, true, seconds),
+            },
+            timeScale: {
+                secondsVisible: seconds,
+                tickMarkFormatter: (time: Time, type: number) => tickMarkText(time as number, type, lang),
             },
         });
-    }, [lang]);
+    }, [lang, tf]);
 
     // Another instrument / timeframe / replay start: the live (or replayed) bars of the previous one must go.
     useEffect(() => {
@@ -345,6 +730,7 @@ function ChartPanelComponent({
     useEffect(() => {
         if (!picking) {
             setPickX(null);
+            setPickDim(null);
         }
     }, [picking]);
 
@@ -374,13 +760,17 @@ function ChartPanelComponent({
         const before = shownRef.current;
         const range = timeScale.getVisibleLogicalRange();
 
-        series.applyOptions({priceFormat: {type: 'price', precision, minMove: 1 / 10 ** precision}});
+        const priceFormat = {type: 'custom' as const, minMove: 1 / 10 ** precision, formatter: (p: number) => formatPrice(p, precision)};
+        series.applyOptions({priceFormat});
         series.setData(points);
+        displayRef.current?.setPriceFormat(priceFormat);
+        displayRef.current?.setData(points);
         chartTimesRef.current = points.map((p) => p.time);
         shownBarsRef.current = kept;
 
         if (points.length && (before.key !== key || before.length === 0)) {
-            timeScale.setVisibleLogicalRange({from: points.length - INITIAL_VISIBLE_BARS, to: points.length + 4});
+            const pad = rightPadRef.current;
+            timeScale.setVisibleLogicalRange({from: points.length - INITIAL_VISIBLE_BARS, to: points.length + pad});
         } else if (range && before.first !== null && points.length && points[0].time < before.first) {
             const added = indexAtOrBefore(chartTimesRef.current, before.first);
             timeScale.setVisibleLogicalRange({from: range.from + added, to: range.to + added});
@@ -393,7 +783,7 @@ function ChartPanelComponent({
 
     // Live: open the stream once the newest stored bars are here; it fills what came after them.
     const historyLast = firstPage?.bars.length ? firstPage.bars[firstPage.bars.length - 1].time : null;
-    const liveEnabled = !!firstPage && !isError && !replayOn;
+    const liveEnabled = hasLive && !!firstPage && !isError && !replayOn;
 
     const scheduleRender = useCallback(
         () => {
@@ -439,6 +829,9 @@ function ChartPanelComponent({
             const times = chartTimesRef.current;
             const kept = shownBarsRef.current;
             const lastTime = times.length ? times[times.length - 1] : -Infinity;
+            if (time >= lastTime) {
+                displayRef.current?.update(point);
+            }
             if (time > lastTime) {
                 series.update(point);
                 times.push(time);
@@ -523,6 +916,7 @@ function ChartPanelComponent({
             partners: indicators.partners,
             sdTf: indicators.sdTf,
             ssmtMode: indicators.ssmtMode,
+            settings: indicators.settings,
         };
     }, [indicators, shownBars, shownFor, instrumentId, tf, replayTo]);
     const indicatorParams = useThrottled(rawIndicatorParams, REPLAY_INDICATORS_MS, replayOn);
@@ -538,92 +932,198 @@ function ChartPanelComponent({
             && (replayCursor === null || o.createdAt === null || o.createdAt <= replayCursor));
     }, [overlayData, indicators, instrumentId, tf, replayCursor]);
 
+    // Replay: HTF groups below the chart's timeframe (e.g. 15m on 1H) play from their own frames.
+    const subTfs = useMemo(() => {
+        const style = indicators?.style;
+        if (!replay || !style || !indicators?.modules.includes('sd')) {
+            return [];
+        }
+        const chartSec = TF_SECONDS[tf] ?? 0;
+        const wanted = [indicators.sdTf === 'chart' ? tf : indicators.sdTf,
+            style.sdExtra1On ? style.sdExtra1Tf : '', style.sdExtra2On ? style.sdExtra2Tf : ''];
+        return [...new Set(wanted.filter((g) => g && (TF_SECONDS[g] ?? Infinity) < chartSec))];
+    }, [replay, indicators, tf]);
+    const subBars1 = useSubTfBars(instrumentId, subTfs[0] ?? null, replay);
+    const subBars2 = useSubTfBars(instrumentId, subTfs[1] ?? null, replay);
+
     // Everything the ported modules draw, in chart (zone-shifted) time.
-    const shapes = useMemo(() => buildOverlays(overlays, timeZone), [overlays, timeZone]);
+    const shapes = useMemo(() => buildOverlays(overlays, timeZone, indicators?.style ?? DEFAULT_INDICATOR_PARAMS),
+        [overlays, timeZone, indicators?.style]);
     notesRef.current = shapes.notes;
     useEffect(() => {
         markersRef.current?.setMarkers(shapes.markers);
         boxesRef.current?.setShapes(shapes.boxes, shapes.segments, chartTimesRef.current, TF_SECONDS[tf] ?? 60);
-    }, [shapes, tf, shownBars]);
+        const light = appearance.background !== 'default' && luminance(appearance.background) > 0.6;
+        const style = indicators?.style ?? DEFAULT_INDICATOR_PARAMS;
+        const sources = [{bars: shownBars, seconds: TF_SECONDS[tf] ?? 60},
+            {bars: subBars1, seconds: TF_SECONDS[subTfs[0] ?? ''] ?? 0},
+            {bars: subBars2, seconds: TF_SECONDS[subTfs[1] ?? ''] ?? 0}];
+        boxesRef.current?.setHtf(withFormingHtf(shapes.htf, sources, (t) => htfTimeLabel(t, timeZone)), {
+            up: style.sdBullCandle || appearance.upColor, down: style.sdBearCandle || appearance.downColor,
+            text: light ? '#434651' : colors.textMuted, dotBull: style.sdBullDot, dotBear: style.sdBearDot,
+            tp: style.sdTpColor, halfWidth: style.sdCandleWidth / 2,
+        });
+    }, [shapes, tf, shownBars, appearance, indicators?.style, timeZone, subBars1, subBars2, subTfs]);
 
     // hoverIndex can briefly point into the previous data set (timeframe switch): fall back to the last bar.
     const shown = shownBars;
+    const lightBg = appearance.background !== 'default' && luminance(appearance.background) > 0.6;
     const legendIndex = hoverIndex !== null && hoverIndex >= 0 && hoverIndex < shown.length ? hoverIndex : shown.length - 1;
     const legendBar = shown[legendIndex] ?? null;
     const legendPrev = shown[legendIndex - 1]?.close ?? null;
 
-    const lastBar = shown.length ? shown[shown.length - 1] : null;
-    const prevClose = shown.length > 1 ? shown[shown.length - 2].close : null;
-    const lastChange = lastBar && prevClose ? ((lastBar.close - prevClose) / prevClose) * 100 : null;
-    const lastUp = lastChange === null || lastChange >= 0;
+    // Built-in indicators (TradingView's list): series follow the store, values follow the bars.
+    const dispatch = useDispatch();
+    const legendClasses = useIndicatorLegendStyles();
+    const technicals = useStore('technicals');
+    // Symbols the comparing indicators (Correlation, Ratio, Spread) need, fetched at this timeframe
+    // (not this chart's own: a symbol against itself says nothing, the line stays empty there).
+    const compareSymbols = useMemo(() => Array.from(new Set(technicals.flatMap((t) => (
+        TECHNICAL_BY_ID.get(t.type)?.inputs.some((i) => i.type === 'symbol') && t.inputs.symbol ? [String(t.inputs.symbol)] : []
+    )))).filter((sym) => sym !== instrumentId), [technicals, instrumentId]);
+    const compareQueries = useGetCompareCandles(compareSymbols, tf, replayAnchor);
+    const compareStamp = compareQueries.map((q) => q.dataUpdatedAt).join('|');
+    const compareBars = useMemo(() => new Map(compareSymbols.map((sym, i) => [sym, compareQueries[i]?.data?.bars ?? []])),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [compareSymbols, compareStamp]);
+    const techViews = useTechnicals(chartRef, technicals, shownBars, chartTimesRef.current, precision, compareBars);
+    const paneCount = techViews.filter((v) => v.pane > 0).length;
+    // Where each pane starts (its legend goes at its top left); panes can be resized, so it is re-read.
+    const [paneTops, setPaneTops] = useState<number[]>([]);
+    useEffect(() => {
+        if (!paneCount) {
+            setPaneTops([]);
+            return undefined;
+        }
+        const measure = () => {
+            const chart = chartRef.current;
+            const el = containerRef.current;
+            if (!chart || !el) {
+                return;
+            }
+            const top = el.getBoundingClientRect().top;
+            const tops = chart.panes().map((p) => {
+                const node = p.getHTMLElement();
+                return node ? node.getBoundingClientRect().top - top + el.offsetTop : 0;
+            });
+            setPaneTops((prev) => (prev.length === tops.length && prev.every((t, i) => Math.abs(t - tops[i]) < 1) ? prev : tops));
+        };
+        measure();
+        const timer = window.setInterval(measure, 500);
+        return () => window.clearInterval(timer);
+    }, [paneCount]);
 
+    const techValues = (v: ITechnicalView, i: number): ILegendValue[] => v.def.plots.flatMap((plot) => {
+        const style = v.item.styles[plot.key];
+        const x = v.computed?.values[plot.key]?.[i];
+        if ((style && !style.visible) || x === null || x === undefined || !Number.isFinite(x)) {
+            return [];
+        }
+        const digits = v.def.placement === 'overlay' ? precision : v.def.precision ?? precision;
+        const text = v.def.placement === 'volume' ? compact.format(x) : x.toFixed(digits);
+        return [{text, color: v.computed?.colors?.[plot.key]?.[i] ?? style?.color ?? plot.color}];
+    });
+    const techRow = (v: ITechnicalView) => (
+        <LegendRowComponent key={v.item.id} title={technicalTitle(v.def, v.item.inputs)} values={techValues(v, legendIndex)}
+                            hidden={v.item.hidden}
+                            onToggle={() => dispatch(updateTechnical({...v.item, hidden: !v.item.hidden}))}
+                            onSettings={() => onTechnicalSettings?.(v.item.id)}
+                            onRemove={() => dispatch(removeTechnical(v.item.id))}/>
+    );
+    const legendRows = [
+        ...(indicators && indicatorLegend ? [<span key='zen'>{indicatorLegend}</span>] : []),
+        ...techViews.filter((v) => v.pane === 0).map(techRow),
+    ];
+
+    const handleSellTicket = useCallback(() => trade?.onTicket({instrument: instrumentId, side: 'sell', type: 'market'}),
+        [trade, instrumentId]);
+    const handleBuyTicket = useCallback(() => trade?.onTicket({instrument: instrumentId, side: 'buy', type: 'market'}),
+        [trade, instrumentId]);
+    const legendShow = useMemo(() => ({
+        title: appearance.legendTitle, ohlc: appearance.legendOhlc, change: appearance.legendChange,
+        volume: appearance.legendVolume, indicators: appearance.legendIndicators,
+    }), [appearance.legendTitle, appearance.legendOhlc, appearance.legendChange, appearance.legendVolume, appearance.legendIndicators]);
     const sourceLabel = source
-        ? translate(source.native ? 'source_oanda' : 'source_resampled', {tf: source.tf})
+        ? translate(source.native ? 'source_native' : 'source_resampled', {tf: source.tf, source: sourceName})
         : null;
     const showNoData = !isError && !!firstPage?.noData && !shownBars.length;
     const showLoader = isLoading && !bars.length;
 
     return (
         <section
-            className={classNames(classes.panel, {[classes.partner]: role === 'partner'})}
+            className={classes.panel}
             aria-label={`${title} ${tf}`}
             onPointerDownCapture={draw.onFocus}
+            onMouseMove={handleNavHover}
+            onMouseLeave={handleNavLeave}
         >
-            <header className={classes.header}>
-                <div className={classes.titleBlock}>
-                    <h2>{title}</h2>
-                    <span className={classes.meta}>
-                        <span className={classNames(classes.roleBadge, {[classes.roleBadgePartner]: role === 'partner'})}>
-                            {translate(role === 'main' ? 'main_chart' : 'partner_chart')}
-                        </span>
-                        <span>{instrumentId}</span>
-                        <span className={classes.badge}>{tf}</span>
-                        {sourceLabel ? <span className={classes.badge}>{sourceLabel}</span> : null}
+            <div className={classNames(classes.body, {[classes.bodyLight]: lightBg})}>
+                <OhlcLegendComponent bar={legendBar} previousClose={legendPrev} precision={precision} show={legendShow} actions={trade ? (
+                    <BuySellComponent price={shownBars.length ? shownBars[shownBars.length - 1].close : null} precision={precision}
+                                      disabled={trade.disabled} onSell={handleSellTicket} onBuy={handleBuyTicket}/>
+                ) : null} extra={(
+                    <IndicatorLegendComponent count={legendRows.length}>{legendRows}</IndicatorLegendComponent>
+                )} head={(
+                    <>
+                        <button type='button' className={classes.symbolButton} onClick={onSymbolClick} disabled={!onSymbolClick}
+                                aria-label={`${translate('symbol_search')}: ${title}`} title={translate('symbol_search')}>
+                            <SymbolLogo id={instrumentId} size={18}/>
+                            <b className={classes.title}>{title}</b>
+                        </button>
+                        <span>· {tfLabel(tf)}</span>
+                        {sourceName ? <span title={sourceLabel ?? undefined}>· {sourceName}</span> : null}
                         {replay
-                            ? (
-                                <span className={classNames(classes.live, classes.replay)}
-                                      title={translate('replay_badge_hint')}>
-                                    <span className={classes.liveDot}/>
-                                    {translate('replay_badge')}
-                                </span>
-                            )
+                            ? <span className={classes.replay} title={translate('replay_badge_hint')}>{translate('replay_badge')}</span>
                             : null}
                         {liveEnabled
                             ? (
-                                <span className={classNames(classes.live, classes[`live_${liveState}`])}
-                                      title={translate(`live_${liveState}_hint`)}>
-                                    <span className={classes.liveDot}/>
-                                    {translate(`live_${liveState}`)}
-                                </span>
+                                <span className={classNames(classes.dot, classes[`dot_${liveState}`])} role='img'
+                                      title={translate(`live_${liveState}_hint`)} aria-label={translate(`live_${liveState}`)}/>
                             )
                             : null}
-                    </span>
-                </div>
-                {lastBar
+                    </>
+                )}/>
+                <div ref={containerRef} className={classNames(classes.canvas, {[classes.picking]: picking})}
+                     onContextMenu={handleContextMenu}/>
+                <ChartNavComponent chart={chartRef.current} visible={navShown} onReset={handleResetView}/>
+                {techViews.filter((v) => v.pane > 0 && paneTops[v.pane] !== undefined).map((v) => (
+                    <div key={v.item.id} className={legendClasses.pane} style={{top: paneTops[v.pane] + 4}}>{techRow(v)}</div>
+                ))}
+                {paper ? <PaperOverlayComponent paper={paper} geometry={overlayGeometry} onQty={trade?.onQty} draft={draft}
+                                                 onDraftChange={setDraft} onDraftSend={handleDraftSend}
+                                                 onDraftCancel={handleDraftCancel}/> : null}
+                {tradeMenu
                     ? (
-                        <div className={classes.price}>
-                            <AnimatePresence mode='popLayout' initial={false}>
-                                <motion.span
-                                    key={lastBar.close}
-                                    className={classNames(classes.last, lastUp ? classes.up : classes.down)}
-                                    initial={{opacity: 0, y: lastUp ? 6 : -6}}
-                                    animate={{opacity: 1, y: 0}}
-                                    exit={{opacity: 0}}
-                                    transition={{duration: 0.2}}
-                                >
-                                    {formatPrice(lastBar.close, precision)}
-                                </motion.span>
-                            </AnimatePresence>
-                            <span className={classNames(classes.change, lastUp ? classes.up : classes.down)}>
-                                {formatPercent(lastChange)} · {formatTime(lastBar.time, timeZone, lang, false)}
-                            </span>
-                        </div>
+                        <ChartMenuComponent
+                            state={tradeMenu}
+                            symbol={instrumentId.replace('_', '')}
+                            format={formatMenuPrice}
+                            trade={trade
+                                ? {qty: trade.qtyFor(instrumentId), disabled: trade.disabled, onOrder: handleMenuOrder, onTicket: handleMenuTicket}
+                                : undefined}
+                            drawings={draw.drawings.length}
+                            drawing={drawingMenu}
+                            onReset={handleResetView}
+                            onRemoveDrawings={handleRemoveDrawings}
+                            indicator={tradeMenu.indicator && onIndicatorSettings
+                                ? {
+                                    name: 'ZEN', favorite: !!indicatorFavorite, onSettings: onIndicatorSettings,
+                                    onFavorite: onIndicatorFavorite, onRefresh: onIndicatorRefresh,
+                                    onHide: onIndicatorHide, onRemove: onIndicatorRemove,
+                                }
+                                : undefined}
+                            onChartSettings={onChartSettings}
+                            onClose={handleCloseMenu}
+                        />
                     )
                     : null}
-            </header>
-            <div className={classes.body}>
-                <OhlcLegendComponent bar={legendBar} previousClose={legendPrev} precision={precision} timeZone={timeZone}/>
-                <div ref={containerRef} className={classNames(classes.canvas, {[classes.picking]: picking})}/>
+                {picking && pickDim
+                    ? (
+                        <div className={classNames(classes.pickDim, {[classes.pickDimLight]: lightBg})}
+                             style={{left: pickDim.left, width: pickDim.width, top: containerRef.current?.offsetTop ?? 0,
+                                 height: containerRef.current?.offsetHeight ?? 0}}/>
+                    )
+                    : null}
                 {picking && pickX !== null
                     ? (
                         <div className={classes.pickLine}
@@ -646,12 +1146,11 @@ function ChartPanelComponent({
                         </div>
                     )
                     : null}
-                <AnimatePresence>
-                    {selectedDrawing && !draw.hideAll
-                        ? <DrawingEditorComponent key={selectedDrawing.id} drawing={selectedDrawing}
-                                                  onChange={draw.upsert} onRemove={draw.remove}/>
-                        : null}
-                </AnimatePresence>
+                {settingsFor
+                    ? <DrawingSettingsComponent key={settingsFor.id} drawing={settingsFor} timeZone={timeZone}
+                                                defaults={appearance} format={formatDrawingPrice} onPreview={draw.preview}
+                                                onApply={draw.commitEdit} onClose={handleCloseSettings}/>
+                    : null}
                 {isFetchingNextPage ? <span className={classes.history}>{translate('loading_history')}</span> : null}
                 {!isFetchingNextPage && overlaysLoading && indicators?.modules.length
                     ? <span className={classes.history}>{translate('ind_loading')}</span>

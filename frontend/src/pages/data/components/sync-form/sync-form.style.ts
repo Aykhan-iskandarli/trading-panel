@@ -1,76 +1,97 @@
 import {createUseStyles} from 'react-jss';
 import colors from 'assets/styles/abstracts/color';
-import fonts from 'assets/styles/abstracts/fonts';
 import sizes from 'assets/styles/abstracts/sizes';
 import {rem} from 'assets/styles/abstracts/functions';
-import {transition} from 'assets/styles/abstracts/mixins';
+import {breakpoint, transition} from 'assets/styles/abstracts/mixins';
+import {tvDialogHeading} from 'assets/styles/abstracts/dialog';
 
+// TradingView's settings look: grey toggle pills (selected: lighter grey, white text), 11px section
+// titles, the instrument groups on a slightly lighter tile, one light pill to start.
 export const useSyncFormStyles = createUseStyles({
     form: {
         display: 'flex',
         flexDirection: 'column',
-        gap: rem(16),
+        gap: rem(24),
     },
+    // Two presets as one segmented control.
     presets: {
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: rem(8),
+        display: 'inline-flex',
+        alignSelf: 'flex-start',
+        gap: rem(2),
+        padding: rem(3),
+        borderRadius: rem(10),
+        background: '#1E1E1E',
+        maxWidth: '100%',
+        [breakpoint(sizes.mobile)]: {
+            alignSelf: 'stretch',
+        },
     },
     preset: {
-        padding: [rem(8), rem(14)],
-        borderRadius: rem(12),
-        border: `1px dashed ${colors.borderStrong}`,
+        height: rem(30),
+        padding: [0, rem(14)],
+        borderRadius: rem(8),
+        border: 'none',
         background: 'transparent',
         color: colors.textMuted,
-        fontSize: sizes.small + 1,
+        fontSize: rem(13),
+        whiteSpace: 'nowrap',
         cursor: 'pointer',
-        transition: transition('all', 0.18),
+        transition: transition('background, color', 0.15),
+        [breakpoint(sizes.mobile)]: {
+            flex: 1,
+            padding: [0, rem(8)],
+            fontSize: rem(12),
+        },
         '&:hover': {
             color: colors.text,
-            borderColor: colors.accent,
-            background: colors.accentSoft,
         },
+    },
+    presetOn: {
+        background: colors.paneActive,
+        color: colors.white,
+        fontWeight: sizes.weight500,
     },
     section: {
         display: 'flex',
         flexDirection: 'column',
-        gap: rem(8),
+        gap: rem(10),
     },
     label: {
-        fontSize: sizes.tiny - 1,
-        fontWeight: sizes.weight600,
-        letterSpacing: '0.08em',
-        textTransform: 'uppercase',
-        color: colors.textDim,
+        ...tvDialogHeading(),
     },
     groups: {
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-        gap: rem(10),
+        gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+        gap: rem(8),
     },
     group: {
-        padding: rem(10),
+        padding: [rem(12), rem(14), rem(14)],
         borderRadius: rem(12),
-        border: `1px solid ${colors.border}`,
-        background: colors.surface,
+        background: 'rgba(255, 255, 255, 0.03)',
         display: 'flex',
         flexDirection: 'column',
-        gap: rem(8),
+        gap: rem(10),
     },
     groupHead: {
         display: 'flex',
-        alignItems: 'center',
+        alignItems: 'baseline',
         justifyContent: 'space-between',
-        fontSize: sizes.small + 1,
-        fontWeight: sizes.weight600,
+        gap: rem(8),
+        fontSize: rem(13),
+        fontWeight: sizes.weight500,
+        color: colors.text,
     },
     link: {
+        flexShrink: 0,
         border: 0,
         background: 'transparent',
-        color: colors.cyan,
-        fontSize: sizes.small,
+        color: colors.textMuted,
+        fontSize: rem(12),
         cursor: 'pointer',
         padding: 0,
+        '&:hover': {
+            color: colors.white,
+        },
     },
     chips: {
         display: 'flex',
@@ -80,43 +101,60 @@ export const useSyncFormStyles = createUseStyles({
     chip: {
         display: 'inline-flex',
         alignItems: 'center',
-        gap: rem(6),
-        minHeight: rem(30),
-        padding: [0, rem(11)],
-        borderRadius: rem(20),
+        height: rem(30),
+        padding: [0, rem(12)],
+        borderRadius: rem(8),
         border: `1px solid ${colors.border}`,
         background: 'transparent',
         color: colors.textMuted,
-        fontSize: sizes.small + 1,
+        fontSize: rem(13),
         cursor: 'pointer',
-        transition: transition('all', 0.16),
+        transition: transition('background, color, border-color', 0.15),
         '&:hover': {
             color: colors.text,
-            borderColor: colors.borderStrong,
+            borderColor: '#4A4A4A',
         },
     },
     chipOn: {
-        color: colors.text,
-        background: colors.accentSoft,
-        borderColor: colors.accent,
+        color: colors.white,
+        background: colors.paneActive,
+        borderColor: colors.paneActive,
+        '&:hover': {
+            color: colors.white,
+            borderColor: '#4A4A4A',
+        },
     },
-    mono: {
-        fontFamily: fonts.mono,
-        fontSize: sizes.small,
+    // Timeframe pills: a fixed width so the row reads as a scale.
+    tfChip: {
+        minWidth: rem(44),
+        justifyContent: 'center',
     },
     footer: {
         display: 'flex',
         flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: rem(12),
+        alignItems: 'flex-end',
+        gap: rem(16),
+        paddingTop: rem(20),
+        borderTop: '1px solid #1F1F1F',
+    },
+    days: {
+        width: rem(110),
     },
     estimate: {
-        fontFamily: fonts.mono,
-        fontSize: sizes.small,
+        flex: 1,
+        [breakpoint(sizes.mobile)]: {
+            flexBasis: '100%',
+            order: 3,
+            paddingBottom: 0,
+        },
+        minWidth: rem(180),
+        paddingBottom: rem(8),
+        fontSize: rem(13),
         color: colors.textMuted,
     },
     hint: {
-        fontSize: sizes.small,
+        marginTop: rem(-12),
+        fontSize: rem(12),
         color: colors.textDim,
     },
 }, {name: 'SyncForm'});

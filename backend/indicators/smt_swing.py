@@ -22,18 +22,19 @@ left one); pivotlow mirrored. na anywhere in the window -> no pivot.
 """
 from dataclasses import dataclass, field, replace
 
-from market.instruments import get_instrument
+from market.instruments import calendar_of, get_instrument
 from market.store import Store
 from market.timeframes import tf_seconds
 
 from .common import Series, join_names, load_bars, pine_partners
 from .registry import IndicatorObject, IndicatorRequest
 
-ALLOWED_TF = {"M15", "H1", "H4"}   # zsTfOk: "15", "60", "240" (and "480", not a timeframe here)
+ALLOWED_TF = {"M15", "H1", "H4", "D"}   # zsTfOk: "15", "60", "240", daily (and "480", not a timeframe here)
 CALC_BARS = 2000
 BUFFER = 300                       # f_zsPush keeps 300 values
 LOOP_CAP = 280
 MAX_CONFIRMED_LABELS = 100         # zsConfLbls kept on the last bar
+FRACTALS = 60                      # zs_divergence keeps the last 60 three-bar swings
 
 Num = float | None
 
@@ -72,11 +73,27 @@ class _Engine:
         best_k: int | None = None
         if off is not None and off >= self.L and off + self.L <= LOOP_CAP:
             for k in range(off - self.L, off + self.L + 1):
-                v = self.src(code, k)
-                if v is not None and (best is None or (v > best if is_high else v < best)):
-                    best, best_k = v, k
-        edge = best_k is None or best_k == off - self.L or best_k == off + self.L   # type: ignore[operator]
-        return (None, None) if edge else (best, self.i - best_k)                     # type: ignore[operator]
+                if self.is_swing(code, k, is_high) and (best is None or (self.src(code, k) > best if is_high
+                                                                         else self.src(code, k) < best)):
+                    best, best_k = self.src(code, k), k
+        return (None, None) if best_k is None else (best, self.i - best_k)
+
+    def is_swing(self, code: int, k: int, is_high: bool) -> bool:
+        """The bar k bars ago is at least as high (low) as both neighbours (v3 three-bar swing)."""
+        v, vl, vr = self.src(code, k), self.src(code, k + 1), self.src(code, k - 1)
+        if v is None or vl is None or vr is None:
+            return False
+        return v >= vl and v >= vr if is_high else v <= vl and v <= vr
+
+    def window_ext(self, code: int, k0: int, k1: int, is_high: bool) -> tuple[Num, int | None]:
+        """Extreme of the bars k0..k1 ago (na skipped): (value, k)."""
+        best: Num = None
+        best_k: int | None = None
+        for k in range(k0, k1 + 1):
+            v = self.src(code, k)
+            if v is not None and (best is None or (v > best if is_high else v < best)):
+                best, best_k = v, k
+        return best, best_k
 
     def range_ext(self, code: int, from_b: int | None, to_b: int | None, is_high: bool) -> tuple[Num, int | None]:
         best: Num = None
@@ -139,7 +156,7 @@ class _Chain:
     """zs_divergence call site."""
     h_bars: list[int] = field(default_factory=list)
     h_vals: list[float] = field(default_factory=list)
-    h_ps: list[Num] = field(default_factory=list)
+    h_ps: list[Num] = field(default_factory=list)       # partner's value around each swing (zsPO)
     y1: Num = None
     sym_y1: Num = None
     x1: int | None = None
@@ -180,11 +197,24 @@ class _Pair:
 
 
 def _chain_step(e: _Engine, c: _Chain, is_high: bool, m_raw: list[Num], p_raw: list[Num],
-                p_at_b: Num) -> tuple[str, tuple[int, float, int, float] | None]:
-    """One bar of zs_divergence. Returns (debug text, line (x_new, y_new, x_old, y_old)) when it fired."""
+                p_at_b: Num, m_f: Num, p_f: Num) -> tuple[str, tuple[int, float, int, float] | None]:
+    """One bar of zs_divergence. Returns (debug text, line (x_new, y_new, x_old, y_old)) when it fired.
+
+    v3: the extra check's old references are the main's three-bar swings (m_f, the swing of the
+    previous bar, with p_f = the partner's extreme of that bar ±1), and p_at_b is the partner's
+    extreme from zsLen bars before the main pivot until now (zsPN).
+    """
     i, L = e.i, e.L
     fired_line = None
     dbg = ""
+    if m_f is not None:
+        c.h_bars.append(i - 1)
+        c.h_vals.append(m_f)
+        c.h_ps.append(p_f)
+        if len(c.h_bars) > FRACTALS:
+            c.h_bars.pop(0)
+            c.h_vals.pop(0)
+            c.h_ps.pop(0)
     if p_raw[i] is not None:
         c.p_vals.append(p_raw[i])           # type: ignore[arg-type]
         c.p_bars.append(i - L)
@@ -218,23 +248,17 @@ def _chain_step(e: _Engine, c: _Chain, is_high: bool, m_raw: list[Num], p_raw: l
                 d = m_bar - c.h_bars[k]
                 if d > e.max_dist:
                     break
-                hv, hp = c.h_vals[k], c.h_ps[k]
-                unswept = ext is None or (hv >= ext if is_high else hv <= ext)
-                if (d >= e.min_dist and unswept and hp is not None and (y2 - hv) * (p_at_b - hp) < 0
-                        and abs(p_at_b - hp) > abs(hp) * e.tol):
-                    fired_line = (m_bar, y2, c.h_bars[k], hv)
-                    c.smt += 1
-                    dbg = f"əsas {_fmt(hv)} → {_fmt(y2)}, partnyor (eyni şamlar) {_fmt(hp)} → {_fmt(p_at_b)} ({d} şam)"
-                    break
-                ext = hv if ext is None else (max(ext, hv) if is_high else min(ext, hv))
+                if d > 0:
+                    hv, hp = c.h_vals[k], c.h_ps[k]
+                    unswept = ext is None or (hv >= ext if is_high else hv <= ext)
+                    if (d >= e.min_dist and unswept and hp is not None and (y2 - hv) * (p_at_b - hp) < 0
+                            and abs(p_at_b - hp) > abs(hp) * e.tol):
+                        fired_line = (m_bar, y2, c.h_bars[k], hv)
+                        c.smt += 1
+                        dbg = f"əsas {_fmt(hv)} → {_fmt(y2)}, partnyor (eyni şamlar) {_fmt(hp)} → {_fmt(p_at_b)} ({d} şam)"
+                        break
+                    ext = hv if ext is None else (max(ext, hv) if is_high else min(ext, hv))
                 k -= 1
-        c.h_bars.append(m_bar)
-        c.h_vals.append(y2)
-        c.h_ps.append(p_at_b)
-        if len(c.h_bars) > 30:
-            c.h_bars.pop(0)
-            c.h_vals.pop(0)
-            c.h_ps.pop(0)
         c.sym_y1 = sym_y2
         c.y1 = y2
         c.x1 = m_bar
@@ -310,6 +334,37 @@ def _st(took: bool, no: bool) -> str:
     return " (keçib)" if took else " (keçməyib)" if no else " (bərabər)"
 
 
+def _fast_step(e: _Engine, is_high: bool, m_code: int, p_code: int, ticker: str, p_name: str):  # noqa: ANN202
+    """f_zsFast (v3): the main took its three-bar swing zsMinDist..zsMaxDist bars ago, the partner
+    did not take its extreme around that swing. (signal, x1, y1, x2, y2, details)."""
+    i, L, t = e.i, e.L, e.tol
+    for k in range(e.min_dist, e.max_dist + 1):
+        if not e.is_swing(m_code, k, is_high):
+            continue
+        v = e.src(m_code, k)
+        brk = None
+        for j in range(k - 1, -1, -1):
+            mj = e.src(m_code, j)
+            if mj is not None and (mj > v if is_high else mj < v):
+                brk = j
+                break
+        if brk is None:
+            continue
+        if k - brk < e.min_dist:
+            break
+        mc, mc_k = e.window_ext(m_code, 0, brk, is_high)
+        pr, _ = e.window_ext(p_code, max(brk + 1, k - L), k + L, is_high)
+        pc, _ = e.window_ext(p_code, 0, brk, is_high)
+        m_took = mc is not None and (mc > v * (1 + t) if is_high else mc < v * (1 - t))
+        p_no = pr is not None and pc is not None and (pc < pr * (1 - t) if is_high else pc > pr * (1 + t))
+        if m_took and p_no:
+            txt = (f"\n{ticker}: indiki={_fmt(mc)} referans={_fmt(v)} (keçib)"
+                   f"\n{p_name}: indiki={_fmt(pc)} referans={_fmt(pr)} (keçməyib)")
+            return True, i - k, v, i - mc_k, mc, txt   # type: ignore[operator]
+        break
+    return False, None, None, None, None, ""
+
+
 def _live_step(e: _Engine, p1: _Pair, p2: _Pair, is_high: bool, m_raw: list[Num], m_code: int,
                p_raw: list[Num], p_code: int, symmetric: bool, ticker: str, p_name: str):  # noqa: ANN202
     """f_zsLive for one partner: (signal, x1, y1, x2, y2, details)."""
@@ -338,6 +393,10 @@ def _live_step(e: _Engine, p1: _Pair, p2: _Pair, is_high: bool, m_raw: list[Num]
     else:
         txt = ""
     signal = (s1 or s2) and x1 is not None and x2 is not None and x2 - x1 >= md
+    if not signal:
+        fast = _fast_step(e, is_high, m_code, p_code, ticker, p_name)
+        if fast[0]:
+            return fast
     return signal, x1, y1, x2, y2, txt
 
 
@@ -349,7 +408,7 @@ def compute_smt_swing(store: Store, req: IndicatorRequest) -> list[IndicatorObje
     min_dist = int(params.get("smt_min_dist", 3))
     max_dist = int(params.get("smt_max_dist_h" if tf_seconds(req.tf) >= 14400 else "smt_max_dist_l",
                               10 if tf_seconds(req.tf) >= 14400 else 15))
-    tol = float(params.get("smt_tol_pct", 0.0)) / 100
+    tol = float(params.get("smt_tol_pct", 0.01)) / 100
     symmetric = bool(params.get("smt_symmetric", False))
 
     chart_sec = tf_seconds(req.tf)
@@ -357,12 +416,12 @@ def compute_smt_swing(store: Store, req: IndicatorRequest) -> list[IndicatorObje
     slots = [(p, p.instrument in req.partners) for p in pine_partners(req.instrument)]
     if not bars or not any(on for _, on in slots):
         return []
-    chart = Series(req.tf, bars)
+    chart = Series(req.tf, bars, calendar_of(req.instrument))
     ticker = get_instrument(req.instrument).tv_symbol.split(":")[-1]
 
     series: list[list[Num]] = [[b.high for b in bars], [b.low for b in bars]]
     for p, _ in slots:
-        ps = Series(req.tf, load_bars(store, p.instrument, req.tf, bars[0].time - 7 * 86400, req.end))
+        ps = Series(req.tf, load_bars(store, p.instrument, req.tf, bars[0].time - 7 * 86400, req.end), calendar_of(p.instrument))
         hs: list[Num] = []
         ls: list[Num] = []
         for end in chart.ends:
@@ -372,6 +431,12 @@ def compute_smt_swing(store: Store, req: IndicatorRequest) -> list[IndicatorObje
         series += [hs, ls]
     e = _Engine(series, L, min_dist, max_dist, tol)
     raw = [pivots(s, L, is_high=(code % 2 == 0)) for code, s in enumerate(series)]
+    fractals = (pivots(series[0], 1, is_high=True), pivots(series[1], 1, is_high=False))   # zsFrH / zsFrL
+
+    def p_ext(code: int, length: int, idx: int, is_high: bool) -> Num:
+        """ta.highest / ta.lowest(partner, length) at bar idx, na skipped."""
+        vals = [v for v in series[code][max(0, idx - length + 1):idx + 1] if v is not None]
+        return (max(vals) if is_high else min(vals)) if vals else None
 
     sides = (("bear", True), ("bull", False))
     chains = {(sd, k): _Chain() for sd, _ in sides for k in range(len(slots))}
@@ -397,8 +462,10 @@ def compute_smt_swing(store: Store, req: IndicatorRequest) -> list[IndicatorObje
                 if not on:
                     continue
                 p_code = 2 + 2 * k + (0 if is_high else 1)
-                p_at_b = series[p_code][i - 2 * L] if i - 2 * L >= 0 else None
-                dbg, line = _chain_step(e, chains[(side, k)], is_high, raw[m_code], raw[p_code], p_at_b)
+                p_at_b = p_ext(p_code, 3 * L + 1, i, is_high)       # zsPN
+                p_f = p_ext(p_code, 3, i, is_high)                   # zsPO
+                dbg, line = _chain_step(e, chains[(side, k)], is_high, raw[m_code], raw[p_code], p_at_b,
+                                        fractals[m_code][i], p_f)
                 if line is not None:
                     fired_names.append(p.name)
                     lines.append((p, line))

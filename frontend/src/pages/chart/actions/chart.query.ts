@@ -1,11 +1,13 @@
-import {useInfiniteQuery, useQuery} from 'react-query';
+import {useInfiniteQuery, useQueries, useQuery} from 'react-query';
 import {CANDLES_PAGE_SIZE} from 'core/configs/chart.config';
 import InstrumentsModel from '../models/instruments.model';
 import CandlesPageModel from '../models/candles-page.model';
 import IndicatorsResultModel from '../models/indicators-result.model';
 import ReplayPageModel from '../models/replay-page.model';
+import IndicatorSourceModel from '../models/indicator-source.model';
+import QuoteModel from '../models/quote.model';
 import {IGetIndicatorsParams} from '../chart';
-import {getCandles, getIndicators, getInstruments, getReplayFrames} from './chart.service';
+import {getCandles, getIndicators, getIndicatorSource, getInstruments, getQuotes, getReplayFrames} from './chart.service';
 
 export const useGetInstruments = () => {
     return useQuery<InstrumentsModel, Error>(['instruments'], () => {
@@ -18,6 +20,33 @@ export const useGetInstruments = () => {
         retryOnMount: false,
         refetchOnReconnect: false,
         refetchOnWindowFocus: false,
+    });
+};
+
+// Prices of the symbol list: polled only while it is open.
+export const useGetQuotes = (enabled: boolean) => {
+    return useQuery<QuoteModel[], Error>(['quotes'], () => {
+        return getQuotes();
+    }, {
+        enabled,
+        refetchInterval: enabled ? 3000 : false,
+        keepPreviousData: true,
+        retry: false,
+        refetchOnWindowFocus: false,
+    });
+};
+
+// A new version published in Jarvis reaches open charts within about a minute (the backend
+// asks Jarvis every minute, the chart asks the backend every minute).
+export const useGetIndicatorSource = (enabled: boolean = true) => {
+    return useQuery<IndicatorSourceModel, Error>(['indicator-source'], () => {
+        return getIndicatorSource();
+    }, {
+        enabled,
+        refetchInterval: 60_000,
+        staleTime: 30_000,
+        retry: false,
+        refetchOnWindowFocus: true,
     });
 };
 
@@ -52,6 +81,19 @@ export const useGetCandleHistory = (instrument: string | null, tf: string, until
         refetchOnWindowFocus: false,
     });
 };
+
+// Candles of other symbols an indicator compares with (Correlation, Ratio, Spread): the newest page,
+// refreshed every minute while live.
+export const useGetCompareCandles = (instruments: string[], tf: string, until: number | null) => useQueries(
+    instruments.map((instrument) => ({
+        queryKey: ['candles-compare', instrument, tf, until],
+        queryFn: () => getCandles({instrument, tf, to: until ?? undefined, limit: CANDLES_PAGE_SIZE}),
+        staleTime: 60_000,
+        refetchInterval: until === null ? 60_000 : false as const,
+        retry: false,
+        refetchOnWindowFocus: false,
+    })),
+);
 
 // Bar replay frames from `start`; next pages continue where the previous one stopped.
 export const useGetReplayFrames = (instrument: string | null, tf: string, step: string, start: number | null) => {

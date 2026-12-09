@@ -3,9 +3,10 @@ import {useStore} from 'store/store.config';
 import {az} from './az';
 import {en} from './en';
 import {ru} from './ru';
+import {tr} from './tr';
 import {ILang, ITranslation} from './lang';
 
-export const TRANSLATIONS: Record<ILang, ITranslation> = {az, en, ru};
+export const TRANSLATIONS: Record<ILang, ITranslation> = {az, en, ru, tr};
 
 const useLocalization = () => {
     const lang = useStore('lang');

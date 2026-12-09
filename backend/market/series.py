@@ -10,9 +10,10 @@ partial and are left out.
 from dataclasses import dataclass
 
 from .bars import Bar
+from .instruments import calendar_of
 from .resample import bucket_end, bucket_start, resample
 from .store import Store
-from .timeframes import TF_SECONDS, tf_seconds
+from .timeframes import TF_SECONDS, is_seconds, tf_seconds
 
 DAY = 86400
 
@@ -52,6 +53,10 @@ def _fits(base: str, target: str) -> bool:
         return False
     if t <= 3600:
         return t % b == 0
+    if t < DAY:
+        # Day-anchored intraday (90m, 3h, 6h, 8h): the base must tile both the bucket and the day
+        # (H4 can not build H6: its 21:00-01:00 bar crosses 23:00).
+        return t % b == 0 and DAY % b == 0
     # Day-anchored targets: any base whose buckets never cross a trading-day boundary.
     return DAY % b == 0 or base == "D"
 
@@ -70,7 +75,10 @@ def pick_source(store: Store, instrument: str, tf: str, price: str = "M") -> Sou
 
 
 def servable_timeframes(store: Store, instrument: str, price: str = "M") -> list[str]:
-    return [tf for tf in TF_SECONDS if pick_source(store, instrument, tf, price)]
+    from .seconds import servable   # seconds imports this module
+    rest = [tf for tf in TF_SECONDS if not is_seconds(tf) and pick_source(store, instrument, tf, price)]
+    # Second bars are fetched on demand: offered for the instruments that are synced at all.
+    return (servable(instrument) if rest and price == "M" else []) + rest
 
 
 def get_bars(store: Store, instrument: str, tf: str, price: str = "M", start: int | None = None,
@@ -78,7 +86,11 @@ def get_bars(store: Store, instrument: str, tf: str, price: str = "M", start: in
     """Bars with open time in [start, end), at most `limit`.
 
     Without `start`, these are the LAST `limit` bars before `end` (or before now).
+    Second timeframes are served from their own store (market.seconds), fetched on demand.
     """
+    from .seconds import SecondsStore, get_bars as second_bars   # seconds imports this module
+    if is_seconds(tf) and not isinstance(store, SecondsStore):
+        return second_bars(instrument, tf, price, start=start, end=end, limit=limit)
     src = pick_source(store, instrument, tf, price)
     if src is None:
         raise NoDataError(f"no synced data for {instrument} {tf} (or any lower timeframe)")
@@ -100,6 +112,7 @@ def get_bars(store: Store, instrument: str, tf: str, price: str = "M", start: in
 def _resampled(store: Store, instrument: str, tf: str, price: str, src: Source,
                start: int | None, end: int | None, limit: int) -> list[ServedBar]:
     cov_start, cov_end = src.coverage
+    cal = calendar_of(instrument)
     hi = min(end, cov_end) if end is not None else cov_end
     lo = max(start, cov_start) if start is not None else cov_start
     if hi <= lo:
@@ -107,9 +120,9 @@ def _resampled(store: Store, instrument: str, tf: str, price: str, src: Source,
 
     def build(read_start: int, read_until: int) -> list[Bar]:
         # Whole buckets only: start at a bucket open, read to the end of the last bucket.
-        base = store.read(instrument, src.tf, price, start=bucket_start(read_start, tf),
-                          end=bucket_end(bucket_start(read_until - 1, tf), tf))
-        return [b for b in resample(base, tf)
+        base = store.read(instrument, src.tf, price, start=bucket_start(read_start, tf, cal),
+                          end=bucket_end(bucket_start(read_until - 1, tf, cal), tf, cal))
+        return [b for b in resample(base, tf, cal)
                 if b.time >= lo and b.time < hi and (end is None or b.time < end)]
 
     # Grow the window until there are `limit` buckets or the synced range ends, so a request
@@ -128,5 +141,5 @@ def _resampled(store: Store, instrument: str, tf: str, price: str, src: Source,
             break
         window *= 2
 
-    return [ServedBar(b.time, b.open, b.high, b.low, b.close, b.volume, bucket_end(b.time, tf) <= cov_end)
+    return [ServedBar(b.time, b.open, b.high, b.low, b.close, b.volume, bucket_end(b.time, tf, cal) <= cov_end)
             for b in built]

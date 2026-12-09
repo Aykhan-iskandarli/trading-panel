@@ -63,10 +63,10 @@ class ApiTests(unittest.TestCase):
         self.assertTrue(gold["is_main"])
         self.assertEqual([p["instrument"] for p in gold["partners"]], ["XAG_USD", "XCU_USD", "XAU_EUR"])
         self.assertEqual([p["name"] for p in gold["partners"]], ["Silver", "Copper", "XAUEUR"])
-        self.assertEqual(gold["timeframes"], ["M1", "M3", "M5", "M15", "M30", "H1", "H2", "H4", "D", "W"])
+        self.assertEqual(gold["timeframes"], ["S5", "S10", "S15", "S30", "S45", "M1", "M2", "M3", "M5", "M10", "M15", "M30", "M45", "H1", "M90", "H2", "H3", "H4", "H6", "H8", "D", "W", "MN1", "MN3", "MN6", "MN12"])
         self.assertEqual(gold["series"][0]["tf"], "M1")
         self.assertEqual(gold["series"][0]["bars"], MINUTES)
-        self.assertEqual(by_id["XAG_USD"]["timeframes"], ["H1", "H2", "H4", "D", "W"])
+        self.assertEqual(by_id["XAG_USD"]["timeframes"], ["S5", "S10", "S15", "S30", "S45", "H1", "H2", "H3", "H4", "H6", "H8", "D", "W", "MN1", "MN3", "MN6", "MN12"])
         self.assertEqual(by_id["NAS100_USD"]["timeframes"], [])
         self.assertEqual([p["instrument"] for p in by_id["NAS100_USD"]["partners"]], ["SPX500_USD", "US30_USD"])
 

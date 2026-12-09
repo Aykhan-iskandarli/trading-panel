@@ -23,6 +23,7 @@ from pathlib import Path
 
 import indicators.modules  # noqa: F401  (registers the modules)
 from indicators.registry import MODULES, IndicatorObject, IndicatorRequest
+from indicators.sd import compute_sd_history
 from market.config import REPORTS_DIR, db_path
 from market.instruments import INSTRUMENTS, PARTNERS
 from market.resample import NEW_YORK
@@ -178,7 +179,10 @@ def main(argv: list[str] | None = None) -> int:
     })
     with Store(db_path()) as store:
         data = compare_bars(rows, store, args.instrument, args.tf, args.price_tol)
-        objs = [o for name in ("sd", "smt_fill", "ssmt", "smt_swing") for o in MODULES[name](store, req)]
+        # SD: the history version (every HTF candle), which is what the TradingView export holds;
+        # the chart's "sd" module only draws the last HTF candles and the last two chart bars.
+        objs = compute_sd_history(store, req) + [
+            o for name in ("smt_fill", "ssmt", "smt_swing") for o in MODULES[name](store, req)]
 
     in_window = lambda e: start <= e.key_time < end   # noqa: E731
     tv_ev = [e for e in events(window) if in_window(e) or e.module == "sd"]

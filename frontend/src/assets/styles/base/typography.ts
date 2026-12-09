@@ -3,6 +3,10 @@ import sizes from '../abstracts/sizes';
 
 const typography = {
     '@global': {
+        // Every size is in rem: pinned to 16px so a browser's own font setting cannot shrink the panels.
+        html: {
+            fontSize: 16,
+        },
         body: {
             fontFamily: fonts.font,
             fontSize: sizes.text,
@@ -15,6 +19,10 @@ const typography = {
         },
         p: {
             margin: 0,
+        },
+        // Browsers give form controls their own font (Arial): TradingView's stack everywhere.
+        'button, input, select, textarea': {
+            fontFamily: 'inherit',
         },
         code: {
             fontFamily: fonts.mono,

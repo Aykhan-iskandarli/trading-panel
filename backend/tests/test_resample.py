@@ -91,3 +91,43 @@ class ResampleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CalendarPeriodTests(unittest.TestCase):
+    """TradingView's longer intervals: calendar months, day-anchored 90m / 3h / 6h / 8h."""
+
+    def test_month_opens_with_its_first_trading_day(self) -> None:
+        from datetime import datetime as dt
+        from market.resample import CRYPTO, FX, bucket_end, bucket_start
+        from market.resample import NEW_YORK as ny
+        t = int(dt(2026, 3, 18, 10, 0, tzinfo=ny).timestamp())
+        # FX: March opens the evening before the 1st (Feb 28 17:00 New York)
+        self.assertEqual(bucket_start(t, "MN1", FX), int(dt(2026, 2, 28, 17, 0, tzinfo=ny).timestamp()))
+        self.assertEqual(bucket_end(bucket_start(t, "MN1", FX), "MN1", FX),
+                         int(dt(2026, 3, 31, 17, 0, tzinfo=ny).timestamp()))
+        # the evening of Mar 31 is already April's first trading day
+        late = int(dt(2026, 3, 31, 18, 0, tzinfo=ny).timestamp())
+        self.assertEqual(bucket_start(late, "MN1", FX), int(dt(2026, 3, 31, 17, 0, tzinfo=ny).timestamp()))
+        self.assertEqual(bucket_start(t, "MN3", FX), int(dt(2025, 12, 31, 17, 0, tzinfo=ny).timestamp()))
+        self.assertEqual(bucket_start(t, "MN12", FX), int(dt(2025, 12, 31, 17, 0, tzinfo=ny).timestamp()))
+        self.assertEqual(bucket_end(bucket_start(t, "MN6", FX), "MN6", FX),
+                         int(dt(2026, 6, 30, 17, 0, tzinfo=ny).timestamp()))
+        # crypto: midnight UTC on the 1st
+        self.assertEqual(bucket_start(t, "MN1", CRYPTO), int(dt(2026, 3, 1, tzinfo=UTC).timestamp()))
+
+    def test_day_anchored_intraday_buckets(self) -> None:
+        from datetime import datetime as dt
+        from market.resample import FX, bucket_start
+        from market.series import _fits
+        from market.resample import NEW_YORK as ny
+        t = int(dt(2026, 3, 18, 0, 30, tzinfo=ny).timestamp())
+        self.assertEqual(bucket_start(t, "H6", FX), int(dt(2026, 3, 17, 23, 0, tzinfo=ny).timestamp()))
+        self.assertEqual(bucket_start(t, "H8", FX), int(dt(2026, 3, 17, 17, 0, tzinfo=ny).timestamp()))
+        self.assertEqual(bucket_start(t, "M90", FX), int(dt(2026, 3, 18, 0, 30, tzinfo=ny).timestamp()))
+        self.assertFalse(_fits("H4", "H6"))   # 21:00-01:00 crosses 23:00
+        self.assertTrue(_fits("H2", "H6"))
+        self.assertTrue(_fits("H4", "H8"))
+        self.assertTrue(_fits("M30", "M90"))
+        self.assertTrue(_fits("M15", "M45"))
+        self.assertTrue(_fits("D", "MN3"))
+        self.assertFalse(_fits("W", "MN1"))

@@ -71,6 +71,25 @@ export const useDrawings = (instrument: string) => {
         [apply, current],
     );
 
+    // Settings window: show a change on the chart only (no save, no undo step) ...
+    const preview = useCallback(
+        (drawing: IDrawing) => {
+            queryClient.setQueryData(drawingsKey(instrument), current().map((d) => (d.id === drawing.id ? drawing : d)));
+        },
+        [instrument, queryClient, current],
+    );
+
+    // ... and OK saves it as one undo step back to how it was when the window opened.
+    const commitEdit = useCallback(
+        (original: IDrawing, drawing: IDrawing) => {
+            const list = current();
+            undoRef.current = [...undoRef.current, list.map((d) => (d.id === drawing.id ? original : d))].slice(-UNDO_DEPTH);
+            queryClient.setQueryData(drawingsKey(instrument), list.map((d) => (d.id === drawing.id ? drawing : d)));
+            putDrawing(drawing).catch(() => undefined);
+        },
+        [instrument, queryClient, current],
+    );
+
     const undo = useCallback(
         () => {
             const previous = undoRef.current.pop();
@@ -81,5 +100,5 @@ export const useDrawings = (instrument: string) => {
         [apply],
     );
 
-    return {drawings: data ?? EMPTY, upsert, remove, clear, undo};
+    return {drawings: data ?? EMPTY, upsert, remove, clear, undo, preview, commitEdit};
 };

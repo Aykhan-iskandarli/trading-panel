@@ -1,0 +1,38 @@
+# ZEN Chart on fly.io  —  deploy: flyctl deploy  (from the repo root)
+app = "zenchart"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  # Login is OFF for now (the user's choice) until BotFather /setdomain zenchart.fly.dev is done.
+  # To turn it on: AUTH_REQUIRED = "1" and remove AUTH_DISABLED, then flyctl deploy.
+  AUTH_REQUIRED = "0"
+  AUTH_DISABLED = "1"
+  MARKET_LIVE = "1"
+
+# The market database (M1 history), demo accounts, drawings, the synced Pine: kept across deploys.
+[[mounts]]
+  source = "zenchart_data"
+  destination = "/app/backend/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Always on: the live price stream and the demo account's order engine run in the app.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/health"
+    timeout = "5s"
+
+[[vm]]
+  memory = "1gb"
+  cpu_kind = "shared"
+  cpus = 1

@@ -1,3 +1,5 @@
+import {IPanelDrawings} from './components/chart-panel/chart-panel';
+
 export interface IPartner {
     instrument: string | null;
     name: string | null;
@@ -48,7 +50,7 @@ export type IIndicatorModule = 'sd' | 'smt_fill' | 'ssmt' | 'smt_swing';
 
 export interface IIndicatorObject {
     module: string | null;
-    type: string | null;              // marker | box | line | label
+    type: string | null;              // marker | box | line | label | candle
     timeStart: number | null;
     timeEnd: number | null;
     anchorTime: number | null;        // chart bar a marker is pinned to
@@ -63,6 +65,10 @@ export interface IIndicatorObject {
     partners: string[];
     priceEnd: number | null;          // line: (timeStart, price) -> (timeEnd, priceEnd)
     dashed: boolean;
+    // Drawn right of the last bar (SD's HTF overlay): bars after the last bar; a line ends at slotEnd.
+    // type candle: price = open, priceTop = high, priceBottom = low, priceEnd = close.
+    slot: number | null;
+    slotEnd: number | null;
 }
 
 export interface IGetIndicatorsParams {
@@ -74,6 +80,7 @@ export interface IGetIndicatorsParams {
     partners: string[];               // enabled partners; empty = none
     sdTf: string;
     ssmtMode: string;
+    settings: IBackendSettings;
 }
 
 // Bar replay. Times are real UTC epoch seconds.
@@ -111,4 +118,112 @@ export interface IIndicatorSettings {
     partners: string[];
     sdTf: string;
     ssmtMode: string;
+    settings: IBackendSettings;   // what the server computes with
+    style: IIndicatorParams;      // how the result is drawn (colours, CE line, Q boxes, ...)
+}
+
+// Charts side by side: the main one, the partner, the second partner (third chart).
+export type IPaneRole = 'main' | 'partner' | 'partner2' | 'partner3';
+
+export interface IPane {
+    key: string;
+    instrumentId: string;
+    title: string;
+    role: IPaneRole;
+    draw: IPanelDrawings;
+}
+
+// ZEN indicator inputs (TradingView "Settings"), kept per browser. Colours are '#RRGGBB';
+// an empty HTF candle colour follows the chart's candle colours.
+export interface IIndicatorParams {
+    // SD — Core HTF overlay
+    sdNumCandles: number;
+    sdStartOffset: number;
+    sdSpacing: number;
+    sdCandleWidth: number;
+    sdShowCur: boolean;
+    sdTpLine: boolean;
+    sdTpBars: number;
+    sdExtra1On: boolean;
+    sdExtra1Tf: string;
+    sdExtra2On: boolean;
+    sdExtra2Tf: string;
+    sdBullCandle: string;
+    sdBearCandle: string;
+    sdBullDot: string;
+    sdBearDot: string;
+    sdTpColor: string;
+    // SMT-Fill
+    smtfTf: string;
+    smtfNoFvgAsDiv: boolean;
+    smtfHideSub15: boolean;
+    smtfMaxGaps: number;
+    smtfBoxExtBars: number;
+    smtfLookbackDays: number;
+    smtfShowTfTag: boolean;
+    smtfTf2On: boolean;
+    smtfTf2: string;
+    smtfCeLine: boolean;
+    smtfBullColor: string;
+    smtfBearColor: string;
+    smtfLabelColor: string;
+    // SSMT
+    ssmtSession: string;
+    ssmtSymmetric: boolean;
+    ssmtMaxMarks: number;
+    ssmtQBoxes: boolean;
+    ssmtBullColor: string;
+    ssmtBearColor: string;
+    // SMT (Swing)
+    smtLen: number;
+    smtMinDist: number;
+    smtMaxDistL: number;
+    smtMaxDistH: number;
+    smtTolPct: number;
+    smtSymmetric: boolean;
+    smtBullColor: string;
+    smtBearColor: string;
+    // Core: "Kill Zones/SSMT/SMT-Fill son bar limiti" (SSMT here)
+    heavyLookbackBars: number;
+}
+
+// The inputs the backend computes with, under its names (GET /api/indicators `settings`).
+export type IBackendSettings = Record<string, string | number | boolean>;
+
+// ---- paper trading ----
+
+export interface IPaperBracket {
+    tp: number | null;
+    sl: number | null;
+}
+
+export interface IPaperOrderRequest extends IPaperBracket {
+    instrument: string;
+    side: 'buy' | 'sell';
+    type: 'market' | 'limit' | 'stop';
+    qty: number;
+    price: number | null;
+}
+
+export interface IPaperOrderEdit extends IPaperBracket {
+    price?: number | null;
+    qty?: number | null;
+    type?: 'limit' | 'stop';      // the order was dragged across the market
+}
+
+export interface IPaperReset {
+    balance: number;
+    commission: number;
+}
+
+// What the order ticket opens with (from the Buy / Sell buttons or a Long / Short drawing).
+export interface IPaperTicket {
+    instrument: string;
+    side: 'buy' | 'sell';
+    type?: 'market' | 'limit' | 'stop';
+    price?: number | null;
+    tp?: number | null;
+    sl?: number | null;
+    qty?: number | null;
+    confirm?: boolean;            // a right-click order shown for confirmation
 }

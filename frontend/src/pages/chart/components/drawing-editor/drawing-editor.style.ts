@@ -14,13 +14,34 @@ export const useDrawingEditorStyles = createUseStyles({
         alignItems: 'center',
         flexWrap: 'wrap',
         justifyContent: 'center',
-        gap: rem(4),
+        gap: rem(2),
         maxWidth: 'calc(100% - 90px)',
-        padding: [rem(4), rem(6)],
+        padding: rem(3),
         background: colors.surfaceRaised,
-        border: `1px solid ${colors.borderStrong}`,
-        borderRadius: rem(10),
-        boxShadow: `0 8px 30px ${colors.shadow}`,
+        borderRadius: rem(6),
+        boxShadow: `0 2px 12px ${colors.shadow}, 0 0 0 1px ${colors.border}`,
+    },
+    // Dragged by the user: placed in px from the panel's top-left, no centring.
+    moved: {
+        transform: 'none !important',
+    },
+    grip: {
+        display: 'grid',
+        placeItems: 'center',
+        width: rem(18),
+        height: rem(28),
+        borderRadius: rem(6),
+        color: colors.textDim,
+        cursor: 'grab',
+        touchAction: 'none',
+        userSelect: 'none',
+        '&:hover': {
+            color: colors.text,
+            background: colors.surfaceHover,
+        },
+        '&:active': {
+            cursor: 'grabbing',
+        },
     },
     title: {
         padding: [0, rem(6)],
@@ -40,7 +61,7 @@ export const useDrawingEditorStyles = createUseStyles({
         height: rem(22),
         padding: 0,
         border: `2px solid ${colors.surfaceRaised}`,
-        borderRadius: '50%',
+        borderRadius: rem(4),
         cursor: 'pointer',
         boxShadow: `0 0 0 1px ${colors.borderStrong}`,
     },
@@ -50,13 +71,13 @@ export const useDrawingEditorStyles = createUseStyles({
     icon: {
         display: 'grid',
         placeItems: 'center',
-        minWidth: rem(28),
-        height: rem(28),
+        minWidth: rem(30),
+        height: rem(30),
         padding: [0, rem(5)],
         border: 'none',
-        borderRadius: rem(7),
+        borderRadius: rem(4),
         background: 'transparent',
-        color: colors.textMuted,
+        color: colors.text,
         cursor: 'pointer',
         fontSize: sizes.tiny,
         '&:hover': {
@@ -65,8 +86,59 @@ export const useDrawingEditorStyles = createUseStyles({
         },
     },
     iconActive: {
-        background: colors.accentSoft,
+        background: colors.surfaceHover,
+        color: colors.accent,
+    },
+    iconText: {
+        gridAutoFlow: 'column',
+        gap: rem(6),
+        fontSize: rem(12),
+    },
+    // Colour button: a pen with the current colour under it.
+    pen: {
+        display: 'grid',
+        justifyItems: 'center',
+        gap: rem(1),
+    },
+    penColor: {
+        width: rem(16),
+        height: rem(3),
+        borderRadius: 1,
+    },
+    palette: {
+        display: 'grid',
+        gap: rem(10),
+    },
+    swatches: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(5, 1fr)',
+        gap: rem(6),
+    },
+    list: {
+        display: 'grid',
+        minWidth: rem(120),
+        margin: [rem(-6), rem(-8)],
+    },
+    listItem: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: rem(12),
+        height: rem(32),
+        padding: [0, rem(12)],
+        border: 'none',
+        borderRadius: rem(4),
+        background: 'transparent',
         color: colors.text,
+        fontSize: rem(13),
+        cursor: 'pointer',
+        textAlign: 'left',
+        '&:hover': {
+            background: colors.surfaceHover,
+        },
+    },
+    listItemOn: {
+        background: colors.surfaceHover,
+        color: colors.white,
     },
     danger: {
         '&:hover': {
@@ -87,5 +159,21 @@ export const useDrawingEditorStyles = createUseStyles({
     },
     input: {
         width: rem(170),
+    },
+    trade: {
+        height: rem(24),
+        marginLeft: rem(6),
+        padding: [0, rem(10)],
+        borderRadius: rem(6),
+        border: `1px solid ${colors.accent}`,
+        background: colors.accentSoft,
+        color: colors.text,
+        fontSize: sizes.tiny,
+        fontWeight: sizes.weight600,
+        cursor: 'pointer',
+        whiteSpace: 'nowrap',
+        '&:hover': {
+            background: colors.accent,
+        },
     },
 }, {name: 'DrawingEditor'});

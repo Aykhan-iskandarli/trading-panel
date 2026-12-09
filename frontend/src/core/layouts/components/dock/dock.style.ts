@@ -1,108 +1,86 @@
 import {createUseStyles} from 'react-jss';
-import colors, {gradients} from 'assets/styles/abstracts/color';
-import fonts from 'assets/styles/abstracts/fonts';
+import colors from 'assets/styles/abstracts/color';
 import sizes from 'assets/styles/abstracts/sizes';
 import {rem} from 'assets/styles/abstracts/functions';
 import {breakpoint, transition} from 'assets/styles/abstracts/mixins';
 
+// Flat icon column on the right edge (a bar at the bottom on a phone).
 export const useDockStyles = createUseStyles({
     dock: {
-        width: rem(sizes.dockWidth - 16),
-        margin: rem(8),
-        padding: [rem(14), 0],
+        width: rem(46),
+        flexShrink: 0,
+        margin: 0,
+        padding: [rem(4), 0],
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        gap: rem(6),
-        background: colors.glass,
-        backdropFilter: 'blur(18px)',
-        border: `1px solid ${colors.border}`,
-        borderRadius: rem(20),
-        boxShadow: `0 10px 40px ${colors.shadow}`,
+        gap: rem(2),
+        background: colors.surface,
+        borderRadius: [0, rem(4), rem(4), 0],   // its left side meets the watchlist, as on TradingView
         zIndex: 10,
         [breakpoint(sizes.mobile)]: {
             position: 'fixed',
-            left: rem(8),
-            right: rem(8),
-            bottom: rem(8),
+            left: 0,
+            right: 0,
+            bottom: 0,
             width: 'auto',
             margin: 0,
-            padding: [rem(6), rem(10)],
+            padding: [rem(4), rem(8), 'calc(4px + env(safe-area-inset-bottom))'],
             flexDirection: 'row',
             justifyContent: 'space-around',
-        },
-    },
-    logo: {
-        width: rem(38),
-        height: rem(38),
-        marginBottom: rem(10),
-        borderRadius: rem(12),
-        display: 'grid',
-        placeItems: 'center',
-        background: gradients.accent,
-        color: colors.ink,
-        fontFamily: fonts.mono,
-        fontWeight: sizes.weight700,
-        fontSize: sizes.large,
-        boxShadow: `0 6px 24px ${colors.accentSoft}`,
-        [breakpoint(sizes.mobile)]: {
-            display: 'none',
-        },
-    },
-    nav: {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: rem(6),
-        [breakpoint(sizes.mobile)]: {
-            flexDirection: 'row',
+            borderTop: `1px solid ${colors.border}`,
+            borderRadius: 0,
         },
     },
     item: {
         position: 'relative',
-        width: rem(sizes.touchTarget + 4),
-        height: rem(sizes.touchTarget + 4),
+        width: rem(38),
+        height: rem(38),
         display: 'grid',
         placeItems: 'center',
         border: 0,
-        borderRadius: rem(12),
+        borderRadius: rem(4),
         background: 'transparent',
-        color: colors.textMuted,
+        color: colors.paneIcon,
         cursor: 'pointer',
-        transition: transition('color', 0.18),
+        transition: transition('background, color', 0.1),
         '&:hover': {
-            color: colors.text,
+            background: colors.surfaceHover,
+            color: colors.paneIcon,
         },
+        '&:focus-visible': {
+            outline: `2px solid ${colors.accent}`,
+            outlineOffset: -2,
+        },
+    },
+    // TradingView's right bar: the open panel's button gets a grey square (#303030), not a colour.
+    itemActive: {
+        background: colors.paneActive,
+        '&:hover': {
+            background: colors.paneActive,
+        },
+    },
+    divider: {
+        width: rem(28),
+        height: 1,
+        margin: [rem(4), 0],
+        background: colors.paneLine,
+        flexShrink: 0,
     },
     itemSoon: {
         cursor: 'not-allowed',
         color: colors.textDim,
         '&:hover': {
+            background: 'transparent',
             color: colors.textDim,
         },
     },
-    itemActive: {
-        color: colors.text,
-    },
-    // Slides between items (framer-motion layoutId).
-    activeBg: {
-        position: 'absolute',
-        inset: 0,
-        borderRadius: rem(12),
-        background: colors.accentSoft,
-        border: `1px solid ${colors.borderStrong}`,
-        boxShadow: `inset 0 0 18px ${colors.accentSoft}`,
-    },
-    iconWrap: {
-        position: 'relative',
-        display: 'grid',
-        placeItems: 'center',
-    },
     soonDot: {
         position: 'absolute',
-        top: rem(8),
-        right: rem(8),
-        width: rem(6),
-        height: rem(6),
+        top: rem(7),
+        right: rem(7),
+        width: rem(5),
+        height: rem(5),
         borderRadius: '50%',
         background: colors.warning,
         opacity: 0.7,
@@ -113,11 +91,9 @@ export const useDockStyles = createUseStyles({
             display: 'none',
         },
     },
-    lang: {
-        fontFamily: fonts.mono,
-        fontSize: sizes.tiny,
-        fontWeight: sizes.weight600,
-        textTransform: 'uppercase',
-        letterSpacing: '0.06em',
+    profile: {
+        display: 'grid',
+        placeItems: 'center',
+        height: rem(38),
     },
 }, {name: 'Dock'});

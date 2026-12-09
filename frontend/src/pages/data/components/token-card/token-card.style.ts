@@ -13,9 +13,9 @@ export const useTokenCardStyles = createUseStyles({
         display: 'inline-flex',
         alignItems: 'center',
         gap: rem(8),
-        padding: [rem(6), rem(12)],
-        borderRadius: rem(20),
-        fontSize: sizes.small + 1,
+        padding: [rem(4), rem(10)],
+        borderRadius: rem(999),
+        fontSize: rem(13),
         fontWeight: sizes.weight500,
     },
     ok: {

@@ -11,7 +11,7 @@ from typing import Literal
 
 from market.store import Store
 
-ObjectType = Literal["marker", "box", "line", "label"]
+ObjectType = Literal["marker", "box", "line", "label", "candle"]
 Side = Literal["bull", "bear"]
 
 
@@ -33,6 +33,11 @@ class IndicatorObject:
     anchor_time: int | None = None   # bar of the REQUESTED chart timeframe to pin a marker to
     price_end: float | None = None   # type "line": the line runs (time_start, price) -> (time_end, price_end)
     dashed: bool = False             # type "line": Pine line.style_dashed
+    # Drawn right of the chart's last bar, like Pine's `bar_index + offset` (HTF overlay): the
+    # x position in bars after the last bar; a "line" runs from `slot` to `slot_end`.
+    # type "candle": price = open, price_top = high, price_bottom = low, price_end = close.
+    slot: float | None = None
+    slot_end: float | None = None
 
 
 @dataclass(frozen=True)

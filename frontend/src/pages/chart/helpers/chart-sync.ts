@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef} from 'react';
-import {IChartApi, IRange, ISeriesApi, LogicalRange, MouseEventParams, Time, UTCTimestamp} from 'lightweight-charts';
+import {IChartApi, ISeriesApi, LogicalRange, MouseEventParams, UTCTimestamp} from 'lightweight-charts';
 
 export interface IChartSyncTarget {
     chart: IChartApi;
@@ -9,6 +9,10 @@ export interface IChartSyncTarget {
     barAt: (chartTime: number) => {time: number; close: number} | null;
     // A programmatic crosshair does not fire the follower's own crosshair event: tell it directly.
     setHover: (chartTime: number | null) => void;
+    // Index of the bar at or before a chart time (-1: before the first bar), and the time of a bar.
+    indexAt: (chartTime: number) => number;
+    timeAt: (index: number) => number | null;
+    lastIndex: () => number;
 }
 
 export type IRegisterSync = (key: string, target: IChartSyncTarget) => () => void;
@@ -44,21 +48,35 @@ export const useChartSync = (enabled: boolean): IRegisterSync => {
         const handleEnter = () => {
             activeKey.current = key;
         };
-        const handleTimeRange = (range: IRange<Time> | null) => {
+        // Follow by bars, not by a time range: the leader's right edge (its bar plus any empty space
+        // after the last bar) and its bar count go over as they are. A time range cannot carry the empty
+        // space, so the follower used to stretch its last bars over the whole width.
+        const handleLogicalRange = (range: LogicalRange | null) => {
             if (!range || !leading()) {
                 return;
             }
+            const last = target.lastIndex();
+            if (last < 0 || range.to < 0) {
+                return;
+            }
+            const anchor = Math.min(last, Math.floor(range.to));
+            const anchorTime = target.timeAt(anchor);
+            if (anchorTime === null) {
+                return;
+            }
+            const beyond = range.to - anchor;          // bars (or empty slots) right of the anchor bar
+            const span = range.to - range.from;
             for (const other of others()) {
+                const index = other.indexAt(anchorTime);
+                if (index < 0) {
+                    continue;   // the other chart has no bar that early yet; it catches up on the next move
+                }
                 try {
-                    other.chart.timeScale().setVisibleRange(range);
+                    other.chart.timeScale().setVisibleLogicalRange({from: index + beyond - span, to: index + beyond});
                 } catch {
-                    // The other chart has no data yet; it catches up on the next move.
+                    // The other chart has no data yet.
                 }
             }
-        };
-        const handleLogicalRange = (_range: LogicalRange | null) => {
-            // Bar-spacing changes (zoom) do not always change the time range: push it as well.
-            handleTimeRange(target.chart.timeScale().getVisibleRange());
         };
         const handleCrosshair = (param: MouseEventParams) => {
             if (!leading()) {

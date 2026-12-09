@@ -1,28 +1,30 @@
-// Dark "trading terminal" palette. Text pairs meet WCAG AA on `ink` / `surface`:
-// text 15.6:1, textMuted 6.6:1; textDim is for non-essential hints only.
+// Flat dark palette in the TradingView manner: solid near-black panels, grey lines, one blue accent,
+// TradingView's default candle colours. On `surface`: text 13.9:1, textMuted 6.4:1 (WCAG AA);
+// textDim is for non-essential hints only.
 const colors = {
-    ink: '#070A12',
-    surface: '#0D121D',
-    surfaceRaised: '#131A2A',
-    surfaceHover: '#1A2336',
-    glass: 'rgba(13, 18, 29, 0.72)',
-    border: 'rgba(148, 163, 184, 0.12)',
-    borderStrong: 'rgba(148, 163, 184, 0.26)',
+    ink: '#000000',
+    gap: '#222222',              // the 4px gaps between panels (TradingView dark, measured)
+    surface: '#000000',          // panels and the chart: TradingView dark toolbars are pure black
+    surfaceRaised: '#131313',    // menus, popovers, inputs (TradingView dark popup)
+    surfaceHover: '#222222',
+    glass: '#000000',            // was translucent; panels are solid now
+    border: '#303030',
+    borderStrong: '#434343',
 
-    text: '#E6EDF7',
-    textMuted: '#9AA6BC',
-    textDim: '#5F6C84',
+    text: '#DBDBDB',
+    textMuted: '#8C8C8C',
+    textDim: '#6A6D78',
 
-    accent: '#7C5CFF',
-    accentSoft: 'rgba(124, 92, 255, 0.16)',
-    cyan: '#22D3EE',
-    cyanSoft: 'rgba(34, 211, 238, 0.14)',
+    accent: '#2962FF',
+    accentSoft: 'rgba(41, 98, 255, 0.18)',
+    cyan: '#3179F5',             // "on" states of toggles
+    cyanSoft: 'rgba(49, 121, 245, 0.16)',
 
-    bull: '#2BD99F',
-    bullSoft: 'rgba(43, 217, 159, 0.14)',
-    bear: '#FF5C7A',
-    bearSoft: 'rgba(255, 92, 122, 0.14)',
-    warning: '#FBBF24',
+    bull: '#089981',
+    bullSoft: 'rgba(8, 153, 129, 0.16)',
+    bear: '#F23645',
+    bearSoft: 'rgba(242, 54, 69, 0.16)',
+    warning: '#FF9800',
 
     // Indicator overlays keep the Pine colours, so they read like on TradingView.
     sdBear: '#F23645',                         // color.red
@@ -44,15 +46,25 @@ const colors = {
     smtSwingBear: '#FF1100',
     smtSwingBull: '#2157F3',
 
-    chartGrid: 'rgba(148, 163, 184, 0.06)',
-    chartCrosshair: 'rgba(154, 166, 188, 0.55)',
+    // Flat neutral chrome (redesign): solid panels, grey hover, no glass or glow.
+    pane: '#000000',
+    paneHover: '#222222',        // TradingView dark, read from its CSS: --color-toolbar-button-background-hover
+    paneActive: '#303030',       // pressed / selected toolbar button (TradingView: #303030)
+    paneLine: '#303030',
+    paneIcon: '#B8B8B8',         // toolbar text and icons: --color-toolbar-button-text
+    paneIconDim: '#8C8C8C',
+    brand: '#2962FF',
+    avatar: '#B05EC2',           // the account circle without a photo
+
+    chartGrid: 'rgba(255, 255, 255, 0.06)',
+    chartCrosshair: '#9598A1',
     shadow: 'rgba(0, 0, 0, 0.45)',
     white: '#FFFFFF',
 };
 
 export const gradients = {
-    accent: `linear-gradient(135deg, ${colors.accent} 0%, ${colors.cyan} 100%)`,
-    glow: `radial-gradient(60% 60% at 50% 0%, ${colors.accentSoft} 0%, transparent 70%)`,
+    accent: colors.accent,   // flat: no gradients or glows in the redesign
+    glow: 'none',
 };
 
 export default colors;

@@ -92,6 +92,13 @@ export class ChartMapper {
         return this.series.priceFormatter().format(price);
     }
 
+    // Freehand (brush): no snapping, the time keeps its fraction of a bar.
+    freePointAt(x: number, y: number): IDrawingPoint | null {
+        const l = this.logicalAtX(x);
+        const price = this.priceAtY(y);
+        return l === null || price === null ? null : {time: this.timeAt(l), price};
+    }
+
     /**
      * The point under the pointer: x snaps to a bar; with the magnet the price snaps to the
      * nearest open / high / low / close of that bar when it is within `magnetPx`.

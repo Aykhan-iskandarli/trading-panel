@@ -1,26 +1,22 @@
-import useLocalization from 'assets/lang';
+import classNames from 'classnames';
+import {useStore} from 'store/store.config';
 import DockComponent from '../components/dock/dock.component';
 import AnimationComponent from '../animation/animation.component';
 import {usePublicLayoutStyles} from './public.style';
 
+// Flat shell: page + the icon column on the right (as on TradingView), on a black ground. The TradingView attribution is the logo on every chart
+// (lightweight-charts' attributionLogo), so no separate line is needed.
 function PublicComponent() {
 
-    const translate = useLocalization();
-    const {shell, ambient, main, attribution} = usePublicLayoutStyles();
+    const {shell, main, mainFull} = usePublicLayoutStyles();
+    const fullscreen = useStore('fullscreen');
 
     return (
         <div className={shell}>
-            <div className={ambient} aria-hidden='true'/>
-            <DockComponent/>
-            <main className={main}>
+            <main className={classNames(main, {[mainFull]: fullscreen})}>
                 <AnimationComponent/>
-                <p className={attribution}>
-                    {translate('attribution')}{' '}
-                    <a href='https://www.tradingview.com/' target='_blank' rel='noopener noreferrer'>
-                        TradingView Lightweight Charts™
-                    </a>
-                </p>
             </main>
+            {fullscreen ? null : <DockComponent/>}
         </div>
     );
 }

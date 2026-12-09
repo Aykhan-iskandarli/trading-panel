@@ -1,7 +1,42 @@
-import {IDrawing, IDrawingOptions, IDrawingPoint, IDrawingStyle, IDrawingType, ILineStyle} from '../helpers/drawings/drawings';
+import {IDrawing, IDrawingOptions, IDrawingPoint, IDrawingStyle, IDrawingType, ILevelStyle, ILineStyle} from '../helpers/drawings/drawings';
 import {DEFAULT_STYLE, POINTS_NEEDED} from '../helpers/drawings/tools';
 
 const LINE_STYLES: ILineStyle[] = ['solid', 'dashed', 'dotted'];
+
+// Every known setting with its type; anything else from the server is left out.
+const OPTION_KINDS: Record<keyof IDrawingOptions, 'boolean' | 'number' | 'string'> = {
+    timeLevels: 'boolean', background: 'boolean', angles: 'boolean',
+    extendLeft: 'boolean', extendRight: 'boolean', stats: 'boolean', priceLabel: 'boolean',
+    reverse: 'boolean', showPrices: 'boolean', showLevels: 'boolean', labelsRight: 'boolean', trendLine: 'boolean',
+    bgOpacity: 'number',
+    textColor: 'string', fontSize: 'number', bold: 'boolean', italic: 'boolean', textBg: 'string',
+    account: 'number', risk: 'number', riskInCash: 'boolean', lotSize: 'number', compact: 'boolean',
+    profitColor: 'string', stopColor: 'string',
+    visMinutes: 'boolean', visHours: 'boolean', visDays: 'boolean', visWeeks: 'boolean',
+};
+
+const parseOptions = (options: any): IDrawingOptions | null => {
+    if (!options || typeof options !== 'object') {
+        return null;
+    }
+    const out: Record<string, unknown> = {};
+    for (const [key, kind] of Object.entries(OPTION_KINDS)) {
+        if (typeof options[key] === kind) {
+            out[key] = options[key];
+        }
+    }
+    return Object.keys(out).length ? out as IDrawingOptions : null;
+};
+
+const parseLevelStyles = (levelStyles: any): ILevelStyle[] | null => {
+    if (!Array.isArray(levelStyles)) {
+        return null;
+    }
+    const out = levelStyles
+        .filter((l: any) => typeof l?.value === 'number' && typeof l?.color === 'string')
+        .map((l: any) => ({value: l.value, color: l.color, visible: l.visible ?? true}));
+    return out.length ? out : null;
+};
 
 export default class DrawingModel implements IDrawing {
     public id: string = '';
@@ -11,6 +46,7 @@ export default class DrawingModel implements IDrawing {
     public style: IDrawingStyle = {...DEFAULT_STYLE.trendline};
     public text: string | null = null;
     public levels: number[] | null = null;
+    public levelStyles: ILevelStyle[] | null = null;
     public options: IDrawingOptions | null = null;
     public locked: boolean = false;
     public hidden: boolean = false;
@@ -49,10 +85,9 @@ export default class DrawingModel implements IDrawing {
         };
     }
 
-    private _setRest({text, levels, options, locked, hidden, created}: any) {
-        this.options = options && typeof options === 'object'
-            ? {timeLevels: options.timeLevels, background: options.background, angles: options.angles}
-            : null;
+    private _setRest({text, levels, levelStyles, options, locked, hidden, created}: any) {
+        this.options = parseOptions(options);
+        this.levelStyles = parseLevelStyles(levelStyles);
         this.text = text ?? null;
         this.levels = Array.isArray(levels) ? levels.filter((l: unknown) => typeof l === 'number') : null;
         this.locked = !!locked;
@@ -67,7 +102,7 @@ export default class DrawingModel implements IDrawing {
     }
 
     public toDrawing(): IDrawing {
-        const {id, instrument, type, points, style, text, levels, options, locked, hidden, created} = this;
-        return {id, instrument, type, points, style, text, levels, options, locked, hidden, created};
+        const {id, instrument, type, points, style, text, levels, levelStyles, options, locked, hidden, created} = this;
+        return {id, instrument, type, points, style, text, levels, levelStyles, options, locked, hidden, created};
     }
 }
