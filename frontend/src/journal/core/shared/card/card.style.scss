@@ -1,0 +1,63 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.app-card {
+    @include card;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    @include transition(border-color);
+
+    // Mouse-u izləyən yumşaq işıq ləkəsi
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(rem(380) circle at var(--spot-x, 50%) var(--spot-y, -20%), rgba(34, 195, 255, 0.08), transparent 60%);
+        opacity: 0;
+        @include transition(opacity);
+    }
+
+    &:hover {
+        border-color: $border-strong;
+
+        &::before {
+            opacity: 1;
+        }
+    }
+
+    &__header {
+        @include flex-between;
+        position: relative;
+        gap: rem(12);
+        padding: rem(18) rem(20);
+        border-bottom: 1px solid $border;
+    }
+
+    &__title {
+        display: flex;
+        align-items: center;
+        gap: rem(10);
+        font-size: rem(15);
+        font-weight: $weight600;
+        color: $white;
+    }
+
+    &__icon {
+        display: flex;
+        align-items: center;
+        color: $secondary;
+    }
+
+    &__body {
+        position: relative;
+        flex: 1;
+        padding: rem(20);
+    }
+
+    &__body--no-padding {
+        padding: 0;
+    }
+}

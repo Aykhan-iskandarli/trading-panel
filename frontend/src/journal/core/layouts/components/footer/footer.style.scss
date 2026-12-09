@@ -1,0 +1,14 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.footer {
+    padding: rem(16) rem(28);
+    border-top: 1px solid $border;
+    font-size: rem($small);
+    color: $text-dim;
+    text-align: right;
+
+    @include breakpoint($breakpoint) {
+        padding: rem(14) rem(16);
+        text-align: center;
+    }
+}

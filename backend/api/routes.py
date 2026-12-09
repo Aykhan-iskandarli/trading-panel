@@ -31,6 +31,10 @@ router = APIRouter(prefix="/api")
 MAX_LIMIT = 5000
 
 
+# CME futures (MGC1!, SIL1!, MHG1!) stay off the charts until their Databento history is downloaded.
+SHOW_FUTURES = False
+
+
 @router.get("/instruments", response_model=InstrumentsOut)
 def instruments(store: StoreDep, request: Request, price: Literal["M", "B", "A"] = "M") -> InstrumentsOut:
     stored = [s for s in store.series() if s.price == price]
@@ -47,6 +51,7 @@ def instruments(store: StoreDep, request: Request, price: Literal["M", "B", "A"]
                         for s in stored if s.instrument == i.id],
             )
             for i in INSTRUMENTS.values()
+            if i.kind != "futures" or SHOW_FUTURES
         ],
     )
 

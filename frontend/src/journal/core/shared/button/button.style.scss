@@ -1,0 +1,32 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.app-button {
+    font-weight: $weight600;
+    @include transition;
+
+    &--gradient {
+        background: $gradient-primary !important;
+        border: none !important;
+        color: $white !important;
+        box-shadow: $shadow-primary;
+
+        &:hover {
+            opacity: 0.9;
+            transform: translateY(rem(-1));
+        }
+
+        &:active {
+            transform: scale(0.97);
+        }
+    }
+
+    &--outline {
+        background: transparent !important;
+        border: 1px solid $border-strong !important;
+
+        &:hover {
+            border-color: $primary !important;
+            color: $primary !important;
+        }
+    }
+}

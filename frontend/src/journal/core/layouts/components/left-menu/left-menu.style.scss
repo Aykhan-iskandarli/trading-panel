@@ -1,0 +1,315 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.left-menu {
+    display: flex;
+    flex-direction: column;
+    width: rem($sidebar-width);
+    min-width: rem($sidebar-width);
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    background: $sidebar-bg;
+    border-right: 1px solid $border;
+    @include transition(width);
+
+    &--closed {
+        width: rem(76);
+        min-width: rem(76);
+    }
+
+    &__brand {
+        display: flex;
+        align-items: center;
+        gap: rem(12);
+        width: 100%;
+        height: rem($header-height);
+        padding: 0 rem(20);
+        border: none;
+        border-bottom: 1px solid $border;
+        background: transparent;
+        font-family: inherit;
+        text-align: left;
+        cursor: pointer;
+
+        &:hover {
+            .left-menu__logo {
+                animation: left-menu-bounce 0.6s ease;
+                // drop-shadow kölgəni loqonun dairəvi kəsiminə salır;
+                // box-shadow olsaydı kvadrat qutunun kənarında görünərdi.
+                filter: drop-shadow(0 0 14px rgba(34, 195, 255, 0.6));
+            }
+        }
+
+        &:active {
+            .left-menu__logo {
+                transform: scale(0.94);
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid $secondary;
+            outline-offset: -2px;
+        }
+    }
+
+    &__logo {
+        position: relative;
+        display: flex;
+        flex-shrink: 0;
+        border-radius: 50%;
+        filter: drop-shadow(0 0 8px rgba(13, 128, 242, 0.45));
+        @include transition;
+    }
+
+    &__brand-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    &__brand-name {
+        font-size: rem(14);
+        font-weight: $weight700;
+        color: $white;
+        letter-spacing: rem(1.2);
+    }
+
+    &__brand-sub {
+        font-size: rem(11);
+        color: $text-dim;
+    }
+
+    &__label {
+        padding: rem(20) rem(20) rem(10);
+        font-size: rem(11);
+        font-weight: $weight600;
+        letter-spacing: rem(1.2);
+        text-transform: uppercase;
+        color: $text-dim;
+    }
+
+    &__nav {
+        flex: 1;
+        padding: 0 rem(12);
+        overflow-y: auto;
+    }
+
+    &__item {
+        @include flex-between;
+        position: relative;
+        width: 100%;
+        gap: rem(12);
+        padding: rem(11) rem(14);
+        margin-bottom: rem(4);
+        border-radius: rem(10);
+        border: none;
+        background: transparent;
+        color: $text-muted;
+        font-family: inherit;
+        font-size: rem($text-size);
+        font-weight: $weight500;
+        text-align: left;
+        cursor: pointer;
+        @include transition(color background);
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.04);
+            color: $text;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $secondary;
+            outline-offset: 2px;
+        }
+    }
+
+    &__item--active {
+        color: $white;
+
+        &:hover {
+            background: transparent;
+            color: $white;
+        }
+    }
+
+    // Aktiv bölmələr arasında sürüşən fon (framer-motion layoutId)
+    &__item-indicator {
+        position: absolute;
+        inset: 0;
+        border-radius: rem(10);
+        background: linear-gradient(90deg, rgba(13, 128, 242, 0.22), rgba(34, 195, 255, 0.06));
+        border: 1px solid $border-neon;
+        box-shadow: 0 0 rem(18) rgba(13, 128, 242, 0.25);
+
+        &::before {
+            content: '';
+            position: absolute;
+            left: rem(-1);
+            top: 25%;
+            bottom: 25%;
+            width: rem(3);
+            border-radius: rem(3);
+            background: $secondary;
+            box-shadow: 0 0 rem(10) $secondary;
+        }
+    }
+
+    &__item-left {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: rem(12);
+        @include truncate;
+    }
+
+    &__item-icon {
+        display: flex;
+        align-items: center;
+    }
+
+    &__item-arrow {
+        position: relative;
+        display: flex;
+        color: $secondary;
+    }
+
+    &__profile {
+        display: flex;
+        align-items: center;
+        gap: rem(10);
+        margin: rem(12);
+        padding: rem(8) rem(12) rem(8) rem(6);
+        border-radius: rem(14);
+        background: $card-bg;
+        border: 1px solid $border;
+        font-family: inherit;
+        text-align: left;
+        cursor: pointer;
+        @include transition(border-color);
+
+        &:hover {
+            border-color: $border-neon;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $secondary;
+            outline-offset: 2px;
+        }
+    }
+
+    &__profile-avatar {
+        display: flex;
+        justify-content: center;
+        flex-shrink: 0;
+        width: rem(46);
+        height: rem(46);
+        border-radius: 50%;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 40%, rgba(13, 128, 242, 0.35), transparent 70%), $elevated-bg;
+        border: 1px solid $border-neon;
+
+        .mascot {
+            margin-top: rem(2);
+        }
+
+        .mascot__aura {
+            display: none;
+        }
+    }
+
+    &__profile-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    &__profile-name {
+        font-size: rem(13);
+        font-weight: $weight600;
+        color: $text;
+        @include truncate;
+    }
+
+    &__profile-status {
+        display: flex;
+        align-items: center;
+        gap: rem(6);
+        margin-top: rem(3);
+        font-size: rem(11);
+        color: $text-dim;
+
+        &--win {
+            color: $profit;
+        }
+
+        &--loss {
+            color: $loss;
+        }
+    }
+
+    &__profile-dot {
+        width: rem(6);
+        height: rem(6);
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 rem(6) currentColor;
+    }
+
+    &--closed {
+        .left-menu__brand-text,
+        .left-menu__label,
+        .left-menu__item-label,
+        .left-menu__item-arrow,
+        .left-menu__profile-text {
+            display: none;
+        }
+
+        .left-menu__brand,
+        .left-menu__item,
+        .left-menu__profile {
+            justify-content: center;
+        }
+
+        .left-menu__profile {
+            padding: rem(6);
+        }
+    }
+
+    @include breakpoint($breakpoint) {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 40;
+        height: auto;
+        // Mobil enində sidebar həmişə tam enli açılır və ekrandan kənara
+        // sürüşdürülür (off-canvas). Header-dəki menyu düyməsi ilə açılır/bağlanır.
+        width: rem($sidebar-width);
+        min-width: rem($sidebar-width);
+        transform: translateX(-100%);
+        @include transition(transform);
+
+        &.left-menu--mobile-open {
+            transform: translateX(0);
+            box-shadow: rem(16) 0 rem(40) rgba(0, 0, 0, 0.4);
+        }
+    }
+}
+
+@keyframes left-menu-bounce {
+    0% {
+        transform: translateY(0);
+    }
+    30% {
+        transform: translateY(-6px) scale(1.06);
+    }
+    55% {
+        transform: translateY(0) scale(0.98);
+    }
+    75% {
+        transform: translateY(-2px) scale(1.02);
+    }
+    100% {
+        transform: translateY(0) scale(1);
+    }
+}

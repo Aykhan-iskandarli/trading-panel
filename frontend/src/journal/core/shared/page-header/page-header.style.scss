@@ -1,0 +1,41 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.page-header {
+    @include flex-between;
+    gap: rem(16);
+    margin-bottom: rem(24);
+
+    &__title-row {
+        display: flex;
+        align-items: center;
+        gap: rem(10);
+    }
+
+    &__icon {
+        display: flex;
+        align-items: center;
+        color: $primary;
+    }
+
+    &__badge {
+        padding: rem(3) rem(9);
+        border-radius: rem(6);
+        background: $primary-soft;
+        border: 1px solid rgba(13, 128, 242, 0.3);
+        color: $primary-hover;
+        font-size: rem(10);
+        font-weight: $weight700;
+        letter-spacing: rem(0.6);
+    }
+
+    &__subtitle {
+        margin-top: rem(6);
+        font-size: rem($text-size);
+        color: $text-muted;
+    }
+
+    @include breakpoint($breakpoint) {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

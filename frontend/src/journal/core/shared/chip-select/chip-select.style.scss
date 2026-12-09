@@ -1,0 +1,83 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.chip-select {
+    display: flex;
+    flex-wrap: wrap;
+    gap: rem(8);
+
+    // Bərabər enli sütunlar — mətnlər heç vaxt kəsilmir və kənara çıxmır.
+    &--fill {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(rem(104), 1fr));
+    }
+
+    &__order {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: rem(18);
+        height: rem(18);
+        margin-right: rem(6);
+        border-radius: 50%;
+        background: $secondary;
+        color: $main-bg;
+        font-size: rem(11);
+        font-weight: $weight700;
+    }
+
+    &__chip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: rem(34);
+        white-space: nowrap;
+        padding: rem(6) rem(14);
+        border-radius: rem(20);
+        border: 1px solid $border-strong;
+        background: transparent;
+        color: $text-muted;
+        font-family: inherit;
+        font-size: rem(13);
+        font-weight: $weight500;
+        cursor: pointer;
+        @include transition(color background border-color box-shadow);
+
+        &:hover {
+            color: $text;
+            border-color: $border-neon;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $secondary;
+            outline-offset: 2px;
+        }
+
+        &--selected {
+            color: $white;
+            border-color: $secondary;
+            background: $secondary-soft;
+            box-shadow: 0 0 rem(14) rgba(34, 195, 255, 0.25);
+        }
+
+        &--profit.chip-select__chip--selected {
+            color: $profit;
+            border-color: $profit;
+            background: $profit-soft;
+            box-shadow: 0 0 rem(14) rgba(34, 197, 94, 0.25);
+        }
+
+        &--loss.chip-select__chip--selected {
+            color: $loss;
+            border-color: $loss;
+            background: $loss-soft;
+            box-shadow: 0 0 rem(14) rgba(244, 63, 94, 0.25);
+        }
+
+        &--neutral.chip-select__chip--selected {
+            color: $amber;
+            border-color: $amber;
+            background: $amber-soft;
+            box-shadow: none;
+        }
+    }
+}

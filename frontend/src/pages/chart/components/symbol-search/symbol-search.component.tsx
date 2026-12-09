@@ -236,7 +236,7 @@ function SymbolSearchComponent({open, instruments, currentId, quotes, favorites,
                     </label>
                 </div>
                 <div className={classes.chips} role='tablist'>
-                    {CHIPS.map((c) => (
+                    {CHIPS.filter((c) => c === 'all' || c === 'favorites' || counts[c]).map((c) => (
                         <button key={c} type='button' role='tab' aria-selected={category === c} data-category={c}
                                 className={classNames(classes.chip, {[classes.chipActive]: category === c})}
                                 onClick={handleChip}>

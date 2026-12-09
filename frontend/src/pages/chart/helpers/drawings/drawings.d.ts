@@ -182,6 +182,14 @@ export interface IChartAppearance {
     crosshairColor: string;
     crosshairStyle: number;        // lightweight-charts LineStyle: 0 solid, 1 dotted, 2 dashed, 3 large dashed
     watermark: boolean;
+    buySellButtons: boolean;       // Trading: SELL / BUY under the legend
+    positionsOrders: boolean;      // Trading: positions and orders on the chart
+    symbolLabel: boolean;          // Scales and lines: the symbol's name on its price label
+    weekdayLabels: boolean;        // Scales and lines: day of week on the crosshair's date
+    hour12: boolean;               // Scales and lines: 12-hour clock (AM / PM)
+    navButtons: 'hover' | 'always' | 'hidden';   // Canvas: the zoom / scroll buttons under the chart
+    marginTop: number;             // Canvas: space above the highest price, % of the pane
+    marginBottom: number;          // Canvas: space below the lowest price, %
     scaleTextColor: string;
     scaleFontSize: number;
     scaleLineColor: string;

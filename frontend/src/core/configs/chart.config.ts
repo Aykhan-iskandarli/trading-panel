@@ -25,6 +25,7 @@ export const chartOptions: DeepPartial<ChartOptions> = {
     rightPriceScale: {
         borderColor: colors.border,
         scaleMargins: {top: 0.12, bottom: 0.08},
+        minimumWidth: 72,   // the price axis keeps its width when the symbol changes: the chart does not shift
     },
     timeScale: {
         borderColor: colors.border,
@@ -98,6 +99,14 @@ export const DEFAULT_APPEARANCE: IChartAppearance = {
     crosshairColor: colors.chartCrosshair,
     crosshairStyle: 2,
     watermark: true,
+    buySellButtons: true,
+    positionsOrders: true,
+    symbolLabel: false,
+    weekdayLabels: true,
+    hour12: false,
+    navButtons: 'hover',
+    marginTop: 12,
+    marginBottom: 8,
     scaleTextColor: colors.paneIcon,
     scaleFontSize: 12,
     scaleLineColor: colors.border,

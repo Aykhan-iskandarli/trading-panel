@@ -1,0 +1,118 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+
+    &__head {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: rem(10);
+
+        p {
+            max-width: rem(460);
+        }
+    }
+
+    &__logo {
+        margin-bottom: rem(6);
+        box-shadow: 0 0 rem(30) rgba(13, 128, 242, 0.5);
+    }
+
+    &__label {
+        margin-top: rem(30);
+    }
+
+    &__characters {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: rem(20);
+        width: 100%;
+        margin-top: rem(14);
+    }
+
+    &__character {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: rem(70) rem(16) rem(18);
+        border-radius: rem($radius-lg);
+        border: 1px solid $border;
+        background: rgba(13, 19, 34, 0.7);
+        font-family: inherit;
+        cursor: pointer;
+        @include transition(border-color background);
+
+        &:hover {
+            border-color: $border-strong;
+            background: rgba(18, 26, 46, 0.85);
+        }
+
+        &:focus-visible {
+            outline: 2px solid $secondary;
+            outline-offset: 3px;
+        }
+
+        &--selected {
+            background: rgba(13, 128, 242, 0.08);
+        }
+    }
+
+    // Seçilmiş kartın neon çərçivəsi bir kartdan digərinə sürüşür.
+    &__character-ring {
+        position: absolute;
+        inset: rem(-1);
+        border-radius: rem($radius-lg);
+        border: 1.5px solid $secondary;
+        box-shadow: $neon-glow;
+        pointer-events: none;
+    }
+
+    &__bubble {
+        position: absolute;
+        top: rem(10);
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 2;
+        width: max-content;
+        max-width: 90%;
+
+        .mascot-bubble {
+            text-align: left;
+            font-size: rem(13);
+        }
+    }
+
+    &__character-name {
+        margin-top: rem(6);
+        font-size: rem(15);
+        font-weight: $weight600;
+        color: $text;
+    }
+
+    &__form {
+        width: 100%;
+        max-width: rem(380);
+        margin-top: rem(28);
+        text-align: left;
+    }
+
+    @include breakpoint($breakpoint-sm) {
+        &__characters {
+            gap: rem(10);
+        }
+
+        &__character {
+            padding-top: rem(76);
+
+            .mascot {
+                width: rem(130) !important;
+                height: rem(156) !important;
+            }
+        }
+    }
+}

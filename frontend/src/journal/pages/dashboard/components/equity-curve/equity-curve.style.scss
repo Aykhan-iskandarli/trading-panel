@@ -1,0 +1,113 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.equity-curve {
+    position: relative;
+    height: rem(240);
+    margin-left: rem(4);
+    cursor: crosshair;
+
+    &__svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    &__line {
+        filter: drop-shadow(0 0 6px rgba(34, 195, 255, 0.6));
+    }
+
+    &__axis {
+        position: absolute;
+        left: 0;
+        z-index: 1;
+        padding: rem(1) rem(6);
+        border-radius: rem(6);
+        background: rgba(5, 7, 13, 0.7);
+        font-family: 'JetBrains Mono', $font-mono;
+        font-size: rem(11);
+        color: $text-dim;
+
+        &--max {
+            top: 0;
+        }
+
+        &--min {
+            bottom: 0;
+        }
+    }
+
+    &__extra {
+        display: flex;
+        align-items: center;
+        gap: rem(12);
+    }
+
+    &__total {
+        font-family: 'JetBrains Mono', $font-mono;
+        font-weight: $weight700;
+
+        &--profit {
+            color: $profit;
+        }
+
+        &--loss {
+            color: $loss;
+        }
+    }
+
+    &__hover {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 0;
+        pointer-events: none;
+    }
+
+    &__crosshair {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 1px;
+        background: linear-gradient(180deg, transparent, rgba(34, 195, 255, 0.5), transparent);
+    }
+
+    &__dot {
+        position: absolute;
+        left: 0;
+        width: rem(12);
+        height: rem(12);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        background: $secondary;
+        border: 2px solid $main-bg;
+        box-shadow: 0 0 0 rem(4) rgba(34, 195, 255, 0.25), 0 0 rem(14) $secondary;
+    }
+
+    &__tooltip {
+        position: absolute;
+        top: rem(8);
+        left: rem(12);
+        display: flex;
+        flex-direction: column;
+        gap: rem(2);
+        padding: rem(8) rem(12);
+        border-radius: rem(10);
+        border: 1px solid $border-neon;
+        background: rgba(13, 19, 34, 0.95);
+        font-size: rem(12);
+        color: $text-muted;
+        white-space: nowrap;
+
+        b {
+            font-family: 'JetBrains Mono', $font-mono;
+            font-size: rem(14);
+        }
+
+        // Sağ kənara yaxın tooltip xəttin soluna keçir ki, kartdan çıxmasın.
+        &--flip {
+            left: auto;
+            right: rem(12);
+        }
+    }
+}

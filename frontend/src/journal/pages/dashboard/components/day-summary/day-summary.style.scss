@@ -1,0 +1,160 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.day-summary {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: rem(16);
+    background: rgba(2, 4, 10, 0.72);
+    backdrop-filter: blur(6px);
+
+    &__card {
+        display: flex;
+        align-items: stretch;
+        gap: rem(24);
+        width: 100%;
+        max-width: rem(760);
+        max-height: 90vh;
+        padding: rem(28);
+        border-radius: rem($radius-lg);
+        border: 1px solid $border-neon;
+        background: linear-gradient(180deg, rgba(22, 32, 58, 0.98), rgba(13, 19, 34, 0.98));
+        box-shadow: 0 rem(30) rem(80) rgba(0, 0, 0, 0.6), $neon-glow;
+        overflow: hidden;
+    }
+
+    &__presenter {
+        position: relative;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        flex-shrink: 0;
+        width: rem(230);
+        padding-top: rem(100);
+    }
+
+    &__bubble {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+
+        .mascot-bubble {
+            max-width: 100%;
+            font-size: rem(13);
+        }
+    }
+
+    &__content {
+        display: flex;
+        flex-direction: column;
+        gap: rem(12);
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__list {
+        display: flex;
+        flex-direction: column;
+        gap: rem(8);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        overflow-y: auto;
+        max-height: rem(320);
+    }
+
+    &__trade {
+        @include flex-between;
+        gap: rem(12);
+        padding: rem(12) rem(14);
+        border-radius: rem(12);
+        border: 1px solid $border;
+        border-left-width: rem(3);
+        background: $card-bg;
+
+        b {
+            display: block;
+            color: $white;
+        }
+
+        span {
+            font-size: rem(12);
+            color: $text-dim;
+        }
+
+        &--profit {
+            border-left-color: $profit;
+        }
+
+        &--loss {
+            border-left-color: $loss;
+        }
+
+        &--flat {
+            border-left-color: $amber;
+        }
+    }
+
+    &__result {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+    }
+
+    &__pnl {
+        font-family: 'JetBrains Mono', $font-mono;
+        font-weight: $weight700;
+
+        &--profit {
+            color: $profit !important;
+        }
+
+        &--loss {
+            color: $loss !important;
+        }
+
+        &--flat {
+            color: $text-muted !important;
+        }
+    }
+
+    &__total {
+        @include flex-between;
+        padding: rem(14) rem(16);
+        border-radius: rem(12);
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px dashed $border-strong;
+        color: $text-muted;
+        font-weight: $weight600;
+    }
+
+    &__total-value {
+        font-size: rem(24);
+    }
+
+    &__close {
+        align-self: flex-end;
+    }
+
+    @include breakpoint($breakpoint) {
+        &__card {
+            flex-direction: column;
+            align-items: center;
+            padding: rem(20);
+            overflow-y: auto;
+        }
+
+        &__bubble {
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        &__content {
+            width: 100%;
+        }
+    }
+}

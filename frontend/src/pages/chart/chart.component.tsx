@@ -65,7 +65,7 @@ import {ICursorMode, IChartAppearance, IDrawing, IDrawingTool} from './helpers/d
 import {IPanelTrade} from './components/chart-panel/chart-panel';
 import DrawingToolbarComponent from './components/drawing-toolbar/drawing-toolbar.component';
 import WatchlistComponent from './components/watchlist/watchlist.component';
-import ChartSettingsComponent from './components/chart-settings/chart-settings.component';
+import ChartSettingsComponent, {ITab as ISettingsTab} from './components/chart-settings/chart-settings.component';
 import {IPanelDrawings} from './components/chart-panel/chart-panel';
 import ChartToolbarComponent from './components/chart-toolbar/chart-toolbar.component';
 import ChartFooterComponent, {RANGE_SECONDS} from './components/chart-footer/chart-footer.component';
@@ -135,6 +135,7 @@ function ChartComponent() {
     const [lockAll, setLockAll] = useState(() => localStorage.getItem(LOCK_KEY) === '1');
     const [stayInDrawing, setStayInDrawing] = useState(() => localStorage.getItem(STAY_KEY) === '1');
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [settingsTab, setSettingsTab] = useState<ISettingsTab | undefined>(undefined);
     const [indSettingsOpen, setIndSettingsOpen] = useState(false);
     const [symbolOpen, setSymbolOpen] = useState(false);
     const watchlistOpen = useStore('watchlistOpen');
@@ -286,13 +287,24 @@ function ChartComponent() {
             })),
         });
     }, [placePaper, translate]);
+    // BUY / SELL right-click: hide them (Settings › Trading brings them back) or open that section.
+    const handleHideBuySell = useCallback(
+        () => dispatch(setAppearance({...appearance, buySellButtons: false})),
+        [dispatch, appearance],
+    );
+    const handleTradingSettings = useCallback(() => {
+        setSettingsTab('trading');
+        setSettingsOpen(true);
+    }, []);
     const paneTrade = useMemo<IPanelTrade>(() => ({
         qtyFor,
         onQty: handlePlaced,
         disabled: paperWaiting,
         onOrder: handleQuickOrder,
         onTicket: openTicket,
-    }), [qtyFor, handlePlaced, paperWaiting, handleQuickOrder, openTicket]);
+        onHideButtons: handleHideBuySell,
+        onTradingSettings: handleTradingSettings,
+    }), [qtyFor, handlePlaced, paperWaiting, handleQuickOrder, openTicket, handleHideBuySell, handleTradingSettings]);
     // The order / position lines on each chart: drag, cancel, close, more contracts.
     const paperHandlers = useMemo(() => {
         const settle = (p: Promise<unknown>) => p.then(() => undefined, () => undefined);   // errors are toasted
@@ -438,7 +450,10 @@ function ChartComponent() {
         localStorage.setItem(STAY_KEY, v ? '0' : '1');
         return !v;
     }), []);
-    const handleOpenSettings = useCallback(() => setSettingsOpen(true), []);
+    const handleOpenSettings = useCallback(() => {
+        setSettingsTab(undefined);
+        setSettingsOpen(true);
+    }, []);
     const handleCloseSettings = useCallback(() => setSettingsOpen(false), []);
     const handleOpenIndSettings = useCallback(() => setIndSettingsOpen(true), []);
     const [indTab, setIndTab] = useState('sd');
@@ -1043,24 +1058,24 @@ function ChartComponent() {
             return [];
         }
         const list: IPane[] = [{
-            key: `main-${instrument.id}`, instrumentId: instrument.id, title: instrument.label ?? instrument.id,
+            key: 'main', instrumentId: instrument.id, title: instrument.label ?? instrument.id,
             role: 'main', draw: mainDraw,
         }];
         if (partner?.instrument) {
             list.push({
-                key: `partner-${partner.instrument}`, instrumentId: partner.instrument,
+                key: 'partner', instrumentId: partner.instrument,
                 title: partner.name ?? partner.instrument, role: 'partner', draw: partnerDraw,
             });
         }
         if (partner2?.instrument) {
             list.push({
-                key: `partner2-${partner2.instrument}`, instrumentId: partner2.instrument,
+                key: 'partner2', instrumentId: partner2.instrument,
                 title: partner2.name ?? partner2.instrument, role: 'partner2', draw: partner2Draw,
             });
         }
         if (partner3?.instrument) {
             list.push({
-                key: `partner3-${partner3.instrument}`, instrumentId: partner3.instrument,
+                key: 'partner3', instrumentId: partner3.instrument,
                 title: partner3.name ?? partner3.instrument, role: 'partner3', draw: partner3Draw,
             });
         }
@@ -1228,8 +1243,9 @@ function ChartComponent() {
                             </div>
                         )
                         : null}
-                    {fullscreen || mobile ? null : (
+                    {mobile ? null : (
                     <DrawingToolbarComponent
+                        floating={fullscreen}
                         tool={tool}
                         magnet={magnet}
                         hideAll={hideAll}
@@ -1376,7 +1392,7 @@ function ChartComponent() {
                 )
                 : null}
             <ChartSettingsComponent open={settingsOpen} appearance={appearance} onChange={handleAppearance}
-                                    onClose={handleCloseSettings}/>
+                                    onClose={handleCloseSettings} initialTab={settingsTab}/>
             <IntervalDialogComponent open={intervalTyped !== null} initial={intervalTyped ?? ''}
                                      timeframes={catalog?.timeframes ?? []} onApply={handleTimeframeChange}
                                      onClose={handleCloseInterval}/>

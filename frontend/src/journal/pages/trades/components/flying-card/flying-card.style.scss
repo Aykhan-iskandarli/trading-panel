@@ -1,0 +1,55 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.flying-card {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 1400;
+    display: flex;
+    align-items: center;
+    gap: rem(12);
+    padding: 0 rem(16);
+    border-radius: rem(14);
+    border: 1px solid $border-neon;
+    border-left-width: rem(4);
+    background: rgba(22, 32, 58, 0.97);
+    box-shadow: 0 rem(20) rem(50) rgba(0, 0, 0, 0.5), $neon-glow;
+    pointer-events: none;
+
+    &--profit {
+        border-left-color: $profit;
+    }
+
+    &--loss {
+        border-left-color: $loss;
+    }
+
+    &--flat {
+        border-left-color: $amber;
+    }
+
+    &__instrument {
+        font-weight: $weight700;
+        color: $white;
+    }
+
+    &__outcome {
+        font-size: rem(12);
+        color: $text-muted;
+    }
+
+    &__pnl {
+        margin-left: auto;
+        font-family: 'JetBrains Mono', $font-mono;
+        font-weight: $weight700;
+        color: $white;
+    }
+
+    &--profit &__pnl {
+        color: $profit;
+    }
+
+    &--loss &__pnl {
+        color: $loss;
+    }
+}

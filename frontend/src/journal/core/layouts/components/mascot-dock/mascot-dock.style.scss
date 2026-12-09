@@ -1,0 +1,51 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.mascot-dock {
+    position: fixed;
+    right: rem(20);
+    bottom: 0;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    gap: rem(4);
+    pointer-events: none;
+
+    &__bubble {
+        pointer-events: auto;
+        margin-bottom: rem(40);
+    }
+
+    &__button {
+        display: flex;
+        padding: 0;
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        pointer-events: auto;
+        border-radius: rem(20);
+        @include transition(transform);
+
+        &:hover {
+            transform: translateY(rem(-4));
+        }
+
+        &:focus-visible {
+            outline: 2px solid $secondary;
+            outline-offset: 2px;
+        }
+    }
+
+    @include breakpoint($breakpoint) {
+        right: rem(8);
+
+        .mascot {
+            width: rem(84) !important;
+            height: rem(100) !important;
+        }
+
+        .mascot-bubble {
+            max-width: rem(200);
+            font-size: rem(13);
+        }
+    }
+}

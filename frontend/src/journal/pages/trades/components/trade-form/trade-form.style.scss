@@ -1,0 +1,167 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.trade-form {
+    .ant-modal-content {
+        border-color: $border-neon !important;
+        box-shadow: 0 rem(30) rem(80) rgba(0, 0, 0, 0.6), 0 0 rem(40) rgba(13, 128, 242, 0.15);
+    }
+
+    .ant-modal-header {
+        margin-bottom: rem(8);
+    }
+
+    &__title {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: rem(16);
+        padding-right: rem(36);
+        min-height: rem(60);
+        font-size: rem(18);
+    }
+
+    &__warning {
+        position: absolute;
+        right: 100%;
+        top: rem(4);
+        z-index: 5;
+        width: max-content;
+        max-width: rem(280);
+        margin-right: rem(6);
+
+        .mascot-bubble {
+            font-size: rem(13);
+            font-weight: $weight500;
+            letter-spacing: 0;
+            text-transform: none;
+        }
+    }
+
+    &__breathing-offer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: rem(10);
+        margin: rem(-8) 0 rem(16);
+        padding: rem(10) rem(12);
+        border-radius: rem(10);
+        border: 1px solid $border-neon;
+        background: $secondary-soft;
+        font-size: rem(13);
+        color: $text;
+        overflow: hidden;
+    }
+
+    &__breathing-actions {
+        display: flex;
+        gap: rem(6);
+    }
+
+    &__mascot {
+        position: relative;
+        display: flex;
+        margin-bottom: rem(-14);
+
+        .mascot__aura {
+            opacity: 0.6;
+        }
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: rem(16);
+    }
+
+    &__section {
+        min-width: 0;
+        padding: rem(16) rem(16) rem(4);
+        border-radius: rem($radius);
+        border: 1px solid $border;
+        background: rgba(255, 255, 255, 0.015);
+
+        // Psixologiya iki sütunu tutur — chip-lər bir sətrə rahat sığır.
+        &--wide {
+            grid-column: 1 / -1;
+        }
+    }
+
+    &__section-title {
+        @include flex-between;
+        margin-bottom: rem(12);
+        font-size: rem(12);
+        letter-spacing: rem(1);
+        text-transform: uppercase;
+        color: $secondary;
+    }
+
+    &__rr {
+        font-size: rem(12);
+        letter-spacing: 0;
+        text-transform: none;
+        color: $text-muted;
+
+        b {
+            color: $white;
+            font-family: 'JetBrains Mono', $font-mono;
+        }
+    }
+
+    &__row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: rem(12);
+
+        &--model {
+            grid-template-columns: minmax(0, 1fr) auto;
+        }
+
+        > * {
+            min-width: 0;
+        }
+    }
+
+    &__chip {
+        font-weight: $weight600;
+
+        &--long,
+        &--win {
+            color: $profit;
+        }
+
+        &--short,
+        &--loss {
+            color: $loss;
+        }
+
+        &--breakeven {
+            color: $amber;
+        }
+
+        &--pending {
+            color: $secondary;
+        }
+    }
+
+    &__input--loss .ant-input-number-input {
+        color: $loss;
+    }
+
+    &__input--profit .ant-input-number-input {
+        color: $profit;
+    }
+
+    &__footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: rem(10);
+    }
+
+    @include breakpoint($breakpoint) {
+        &__grid,
+        &__section--wide .trade-form__row {
+            grid-template-columns: 1fr;
+        }
+    }
+}

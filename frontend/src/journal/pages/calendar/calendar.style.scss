@@ -1,0 +1,322 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.calendar {
+    display: flex;
+    flex-direction: column;
+    gap: rem(20);
+
+    &__summary {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: rem(16);
+    }
+
+    &__summary-item {
+        @include card;
+        display: flex;
+        flex-direction: column;
+        gap: rem(6);
+        padding: rem(16) rem(18);
+    }
+
+    &__summary-value {
+        font-family: 'JetBrains Mono', $font-mono;
+        font-size: rem(20);
+        font-weight: $weight700;
+        color: $white;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__tone {
+        &--profit {
+            color: $profit !important;
+        }
+
+        &--loss {
+            color: $loss !important;
+        }
+
+        &--flat {
+            color: $text-muted;
+        }
+    }
+
+    &__board {
+        @include card;
+        padding: rem(20);
+        overflow: hidden;
+    }
+
+    &__toolbar {
+        display: flex;
+        align-items: center;
+        gap: rem(10);
+        margin-bottom: rem(18);
+    }
+
+    &__month {
+        min-width: rem(170);
+        text-align: center;
+    }
+
+    &__nav,
+    &__today {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: rem(36);
+        border-radius: rem(10);
+        border: 1px solid $border;
+        background: transparent;
+        color: $text-muted;
+        font-family: inherit;
+        font-weight: $weight600;
+        cursor: pointer;
+        @include transition;
+
+        &:hover {
+            color: $secondary;
+            border-color: $border-neon;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $secondary;
+            outline-offset: 2px;
+        }
+    }
+
+    &__nav {
+        width: rem(36);
+
+        &--prev svg {
+            transform: rotate(180deg);
+        }
+    }
+
+    &__today {
+        margin-left: auto;
+        padding: 0 rem(14);
+        font-size: rem(13);
+    }
+
+    &__scroll {
+        position: relative;
+        overflow-x: auto;
+    }
+
+    &__walker {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 4;
+        pointer-events: none;
+    }
+
+    &__walker-anchor {
+        transform: translate(-50%, -78%);
+
+        .mascot__aura {
+            opacity: 0.6;
+        }
+    }
+
+    &__head,
+    &__week {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(rem(84), 1fr)) minmax(rem(96), 1fr);
+        gap: rem(8);
+        min-width: rem(780);
+    }
+
+    &__head {
+        margin-bottom: rem(8);
+
+        span {
+            font-size: rem(11);
+            font-weight: $weight600;
+            letter-spacing: rem(1);
+            text-transform: uppercase;
+            color: $text-dim;
+            text-align: center;
+        }
+    }
+
+    &__grid {
+        display: flex;
+        flex-direction: column;
+        gap: rem(8);
+    }
+
+    &__cell {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: space-between;
+        min-height: rem(84);
+        padding: rem(8) rem(10);
+        border-radius: rem(12);
+        border: 1px solid $border;
+        background: rgba(255, 255, 255, 0.02);
+        font-family: inherit;
+        text-align: left;
+        color: $text-muted;
+
+        &:disabled {
+            cursor: default;
+        }
+
+        &--active {
+            cursor: pointer;
+        }
+
+        &--profit {
+            border-color: rgba(34, 197, 94, calc(var(--intensity) + 0.1));
+            background: rgba(34, 197, 94, var(--intensity));
+            box-shadow: 0 0 rem(16) rgba(34, 197, 94, calc(var(--intensity) * 0.6));
+
+            .calendar__pnl {
+                color: #86efac;
+            }
+        }
+
+        &--loss {
+            border-color: rgba(244, 63, 94, calc(var(--intensity) + 0.1));
+            background: rgba(244, 63, 94, var(--intensity));
+
+            .calendar__pnl {
+                color: #fda4af;
+            }
+        }
+
+        &--flat {
+            border-color: rgba(245, 158, 11, 0.3);
+            background: $amber-soft;
+        }
+
+        &--outside {
+            opacity: 0.3;
+        }
+
+        // Xarakter üstündən keçəndə yaşıl gün bir dəfə parıldayır.
+        &--lit {
+            animation: calendar-lit 0.9s ease-out var(--lit-delay, 0s) both;
+        }
+
+        &--today {
+            outline: 1.5px solid $secondary;
+            outline-offset: rem(2);
+
+            .calendar__day {
+                color: $secondary;
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid $secondary;
+            outline-offset: 2px;
+        }
+    }
+
+    &__day {
+        font-size: rem(13);
+        font-weight: $weight700;
+        color: $text;
+    }
+
+    &__pnl {
+        font-family: 'JetBrains Mono', $font-mono;
+        font-size: rem(13);
+        font-weight: $weight700;
+    }
+
+    &__count {
+        font-size: rem(11);
+        color: rgba(255, 255, 255, 0.6);
+    }
+
+    &__week-total {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: rem(4);
+        padding: rem(8) rem(10);
+        border-radius: rem(12);
+        border: 1px dashed $border-strong;
+        text-align: right;
+
+        .calendar__count {
+            color: $text-dim;
+        }
+    }
+
+    &__day-list {
+        display: flex;
+        flex-direction: column;
+        gap: rem(10);
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    &__day-item {
+        @include flex-between;
+        gap: rem(12);
+        padding: rem(12) rem(14);
+        border-radius: rem(12);
+        border: 1px solid $border;
+        background: $card-bg;
+
+        b {
+            display: block;
+            color: $white;
+        }
+    }
+
+    &__day-result {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        font-family: 'JetBrains Mono', $font-mono;
+        font-weight: $weight700;
+    }
+
+    &__day-meta {
+        display: block;
+        font-family: $font;
+        font-size: rem(12);
+        font-weight: $weight500;
+        color: $text-dim;
+    }
+
+    @include breakpoint($breakpoint) {
+        &__summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        &__board {
+            padding: rem(14);
+        }
+    }
+}
+
+@keyframes calendar-lit {
+    0% {
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+    }
+
+    35% {
+        box-shadow: 0 0 rem(26) rem(4) rgba(34, 197, 94, 0.75);
+        border-color: #86efac;
+    }
+
+    100% {
+        box-shadow: 0 0 rem(16) rgba(34, 197, 94, calc(var(--intensity) * 0.6));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .calendar__cell--lit {
+        animation: none;
+    }
+}

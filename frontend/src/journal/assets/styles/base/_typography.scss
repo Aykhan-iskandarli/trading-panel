@@ -1,0 +1,48 @@
+@use '../abstracts' as *;
+
+h1 {
+    font-size: rem(32);
+    font-weight: $weight700;
+    color: $white;
+    letter-spacing: rem(-0.5);
+}
+
+h2 {
+    font-size: rem(24);
+    font-weight: $weight700;
+    color: $white;
+    letter-spacing: rem(-0.3);
+}
+
+h3 {
+    font-size: rem(18);
+    font-weight: $weight600;
+    color: $white;
+}
+
+h4 {
+    font-size: rem(15);
+    font-weight: $weight600;
+    color: $white;
+}
+
+p {
+    font-size: rem($text-size);
+    color: $text-muted;
+    line-height: 1.6;
+}
+
+.gradient-text {
+    background: $gradient-primary;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.section-label {
+    font-size: rem(11);
+    font-weight: $weight600;
+    letter-spacing: rem(1.2);
+    text-transform: uppercase;
+    color: $text-dim;
+}

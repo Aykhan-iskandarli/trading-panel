@@ -15,4 +15,6 @@ export interface IDrawingToolbar {
     onLockAllToggle: () => void;
     onStayToggle: () => void;
     onRemoveIndicators: () => void;
+    // Full screen: the bar hides behind a tab on the left edge; favourites stay on screen.
+    floating?: boolean;
 }

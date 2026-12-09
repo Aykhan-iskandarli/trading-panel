@@ -11,6 +11,15 @@ export default defineConfig({
             pages: path.resolve(__dirname, './src/pages'),
             router: path.resolve(__dirname, './src/router'),
             store: path.resolve(__dirname, './src/store'),
+            journal: path.resolve(__dirname, './src/journal'),
+        },
+    },
+    // The trading journal (src/journal) is written in SASS: its @use 'journal/...' paths start at src.
+    css: {
+        preprocessorOptions: {
+            scss: {
+                loadPaths: [path.resolve(__dirname, './src')],
+            },
         },
     },
     server: {

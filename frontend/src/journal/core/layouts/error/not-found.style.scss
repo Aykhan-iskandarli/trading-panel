@@ -1,0 +1,18 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.not-found {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: rem(14);
+    min-height: rem(440);
+    
+    text-align: center;
+
+    &__code {
+        font-size: rem(72);
+        font-weight: $weight700;
+        line-height: 1;
+    }
+}

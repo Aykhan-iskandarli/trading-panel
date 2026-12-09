@@ -1,0 +1,14 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.dashboard {
+    display: flex;
+    flex-direction: column;
+
+    &__stats {
+        margin-top: rem(24);
+    }
+
+    &__panels {
+        margin-top: rem(20);
+    }
+}

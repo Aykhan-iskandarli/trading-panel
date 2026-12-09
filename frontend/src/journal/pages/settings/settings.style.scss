@@ -1,0 +1,102 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.settings {
+    display: flex;
+    flex-direction: column;
+    gap: rem(20);
+
+    &__characters {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: rem(14);
+    }
+
+    &__character {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: rem(6);
+        padding: rem(14) rem(10);
+        border-radius: rem($radius);
+        border: 1px solid $border;
+        background: rgba(255, 255, 255, 0.02);
+        color: $text;
+        font-family: inherit;
+        font-weight: $weight600;
+        cursor: pointer;
+        @include transition(background border-color);
+
+        &:hover {
+            border-color: $border-strong;
+        }
+
+        &--selected {
+            background: rgba(13, 128, 242, 0.08);
+        }
+
+        &:focus-visible {
+            outline: 2px solid $secondary;
+            outline-offset: 3px;
+        }
+    }
+
+    &__character-ring {
+        position: absolute;
+        inset: rem(-1);
+        border-radius: rem($radius);
+        border: 1.5px solid $secondary;
+        box-shadow: $neon-glow;
+        pointer-events: none;
+    }
+
+    &__lang {
+        max-width: rem(160);
+    }
+
+    &__target {
+        width: 100%;
+        max-width: rem(220);
+    }
+
+    &__data {
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__data-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: rem(16);
+        padding: rem(16) 0;
+
+        & + & {
+            border-top: 1px solid $border;
+        }
+
+        &:first-child {
+            padding-top: 0;
+        }
+
+        p {
+            margin-top: rem(4);
+            font-size: rem(12);
+        }
+
+        &--danger h4 {
+            color: $loss;
+        }
+    }
+
+    &__file {
+        display: none;
+    }
+
+    @include breakpoint($breakpoint-sm) {
+        &__data-row {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+}

@@ -1,0 +1,26 @@
+@use 'sass:meta';
+@use 'journal/assets/styles/abstracts' as *;
+
+// Scoped: the journal's reset, typography and antd overrides apply only inside .journal-app,
+// so the chart pages keep their own look.
+.journal-app {
+    position: relative;
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    transform: translateZ(0);   // fixed backgrounds / menus of the journal are placed in this box
+    font-family: $font;
+    font-size: rem($text-size);
+    background: $main-bg;
+    color: $text;
+    -webkit-font-smoothing: antialiased;
+
+    @include meta.load-css('journal/assets/styles/reset/reset');
+    @include meta.load-css('journal/assets/styles/base/typography');
+    @include meta.load-css('journal/assets/styles/base/common');
+    @include meta.load-css('journal/assets/styles/vendors/antd');
+
+    .App {
+        min-height: 100%;
+    }
+}

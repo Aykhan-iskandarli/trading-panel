@@ -66,8 +66,11 @@ const EN_WEEKDAY_INDEX: Record<string, number> = {Mon: 0, Tue: 1, Wed: 2, Thu: 3
 const partFormatters = new Map<ITimeZone, Intl.DateTimeFormat>();
 
 // "C. 13.11.26 02:30" (with date) or "02:30", in the given zone. Same layout in every language.
+// 12-hour clock: 13:05 -> 1:05 PM (TradingView's Time hours format).
+const clock12 = (hour: number, rest: string): string => `${hour % 12 || 12}:${rest} ${hour < 12 ? 'AM' : 'PM'}`;
+
 export const formatTime = (utcSeconds: number, timeZone: ITimeZone, lang: ILang, withDate = true,
-                           withSeconds = false): string => {
+                           withSeconds = false, style: {hour12?: boolean; weekday?: boolean} = {}): string => {
     let formatter = partFormatters.get(timeZone);
     if (!formatter) {
         formatter = new Intl.DateTimeFormat('en-US', {
@@ -85,12 +88,14 @@ export const formatTime = (utcSeconds: number, timeZone: ITimeZone, lang: ILang,
     }
     const parts = formatter.formatToParts(new Date(utcSeconds * 1000));
     const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
-    const clock = `${get('hour')}:${get('minute')}${withSeconds ? `:${get('second')}` : ''}`;
+    const rest = `${get('minute')}${withSeconds ? `:${get('second')}` : ''}`;
+    const clock = style.hour12 ? clock12(Number(get('hour')), rest) : `${get('hour')}:${rest}`;
     if (!withDate) {
         return clock;
     }
     const weekday = WEEKDAYS[lang][EN_WEEKDAY_INDEX[get('weekday')] ?? 0];
-    return `${weekday} ${get('day')}.${get('month')}.${get('year')} ${clock}`;
+    const date = `${get('day')}.${get('month')}.${get('year')} ${clock}`;
+    return style.weekday === false ? date : `${weekday} ${date}`;
 };
 
 export const LOCALE_BY_LANG: Record<string, string> = {az: 'az-Latn-AZ', en: 'en-GB', ru: 'ru-RU', tr: 'tr-TR'};
@@ -104,7 +109,7 @@ const MONTHS: Record<ILang, string[]> = {
 
 // Time axis marks like TradingView: "2026", "Dec", "8", "12:00". Chart times are wall-clock, so read as UTC.
 // type: lightweight-charts TickMarkType (0 year, 1 month, 2 day, 3 time, 4 time with seconds).
-export const tickMarkText = (chartSeconds: number, type: number, lang: ILang): string => {
+export const tickMarkText = (chartSeconds: number, type: number, lang: ILang, hour12 = false): string => {
     const d = new Date(chartSeconds * 1000);
     const pad = (n: number) => String(n).padStart(2, '0');
     if (type === 0) {
@@ -116,6 +121,6 @@ export const tickMarkText = (chartSeconds: number, type: number, lang: ILang): s
     if (type === 2) {
         return String(d.getUTCDate());
     }
-    const clock = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
-    return type === 4 ? `${clock}:${pad(d.getUTCSeconds())}` : clock;
+    const rest = `${pad(d.getUTCMinutes())}${type === 4 ? `:${pad(d.getUTCSeconds())}` : ''}`;
+    return hour12 ? clock12(d.getUTCHours(), rest) : `${pad(d.getUTCHours())}:${rest}`;
 };

@@ -1,0 +1,91 @@
+@use 'sass:list';
+@use 'journal/assets/styles/abstracts' as *;
+
+$accents: (
+    'primary': ($primary, $primary-soft, $primary-hover),
+    'secondary': ($secondary, $secondary-soft, $secondary),
+    'rose': ($rose, $rose-soft, $rose),
+    'amber': ($amber, $amber-soft, $amber),
+    'profit': ($profit, $profit-soft, $profit),
+    'loss': ($loss, $loss-soft, $loss),
+);
+
+.stat-card {
+    @include card;
+    position: relative;
+    height: 100%;
+    padding: rem(20);
+    overflow: hidden;
+    transform-style: preserve-3d;
+    @include transition(border-color background);
+
+    // Yuxarı kənarda nazik neon xətt
+    &::after {
+        content: '';
+        position: absolute;
+        left: rem(20);
+        right: rem(20);
+        top: 0;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, var(--accent, #{$primary}), transparent);
+        opacity: 0.6;
+    }
+
+    &:hover {
+        background: $card-bg-hover;
+        border-color: $border-strong;
+    }
+
+    &__top {
+        @include flex-between;
+        margin-bottom: rem(18);
+    }
+
+    &__icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: rem(40);
+        height: rem(40);
+        border-radius: rem(10);
+        background: var(--accent-soft);
+        color: var(--accent);
+    }
+
+    &__label {
+        display: block;
+        font-size: rem(11);
+        font-weight: $weight600;
+        letter-spacing: rem(1);
+        text-transform: uppercase;
+        color: $text-dim;
+    }
+
+    &__value {
+        display: block;
+        margin-top: rem(8);
+        font-family: 'JetBrains Mono', $font-mono;
+        font-size: rem(26);
+        font-weight: $weight700;
+        color: var(--accent-text);
+        font-variant-numeric: tabular-nums;
+        @include truncate;
+    }
+
+    &__meta {
+        display: flex;
+        align-items: center;
+        gap: rem(6);
+        margin-top: rem(10);
+        font-size: rem($small);
+        color: $text-dim;
+    }
+
+    @each $name, $values in $accents {
+        &--#{$name} {
+            --accent: #{list.nth($values, 1)};
+            --accent-soft: #{list.nth($values, 2)};
+            --accent-text: #{list.nth($values, 3)};
+        }
+    }
+}

@@ -1,0 +1,19 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    // Loqo faylı kvadratdır — dairəvi kəsim kvadrat kənarı gizlədir,
+    // içindəki qara fon isə panelin tünd səthində təbii oturur.
+    border-radius: 50%;
+    overflow: hidden;
+
+    &__image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+}

@@ -4,4 +4,6 @@ export interface IBuySell {
     disabled?: boolean;
     onSell: () => void;
     onBuy: () => void;
+    onHide?: () => void;       // right-click › Hide buy/sell buttons
+    onSettings?: () => void;   // right-click › Settings (the Trading section)
 }

@@ -3,6 +3,7 @@ import {Dropdown, Popconfirm, Popover, Tooltip} from 'antd';
 import classNames from 'classnames';
 import useLocalization from 'assets/lang';
 import DrawingToolIcon, {IDrawingIconName} from 'assets/images/icons/drawing-tool.icon';
+import ChevronDownIcon from 'assets/images/icons/chevron-down.icon';
 import {ICursorMode, IDrawingTool} from '../../helpers/drawings/drawings';
 import {setNextEmoji} from '../../helpers/drawings/tools';
 import {useDrawingToolbarStyles} from './drawing-toolbar.style';
@@ -95,8 +96,10 @@ const Star = ({filled}: {filled: boolean}) => (
 
 function DrawingToolbarComponent({
     tool, magnet, hideAll, cursorMode, lockAll, stayInDrawing,
-    onToolChange, onMagnetToggle, onHideAllToggle, onClearAll, onCursorMode, onLockAllToggle, onStayToggle, onRemoveIndicators,
+    onToolChange, onMagnetToggle, onHideAllToggle, onClearAll, onCursorMode, onLockAllToggle, onStayToggle, onRemoveIndicators, floating = false,
 }: IDrawingToolbar) {
+    const [barOpen, setBarOpen] = useState(false);
+    const handleBarToggle = useCallback(() => setBarOpen((open) => !open), []);
 
     const translate = useLocalization();
     const classes = useDrawingToolbarStyles();
@@ -344,7 +347,8 @@ function DrawingToolbarComponent({
     const shownFavorites = favorites.filter((k) => GROUPS.some((g) => g.items.includes(k)));
     const favoritesBar = shownFavorites.length ? (
         <div className={classes.favBar} role='toolbar' aria-label={translate('draw_favorites')}
-             style={favPos ? {left: favPos.x, top: favPos.y, bottom: 'auto'} : undefined}>
+             style={favPos ? {left: Math.max(0, Math.min(favPos.x, window.innerWidth - 80)),
+                              top: Math.max(0, Math.min(favPos.y, window.innerHeight - 48)), bottom: 'auto'} : undefined}>
             <div className={classes.favGrip} onPointerDown={handleFavDrag} aria-hidden='true'/>
             {shownFavorites.map(item).map((it) => (
                 <Dropdown key={it.key} menu={favMenu(it.key)} trigger={['contextMenu']}>
@@ -362,8 +366,19 @@ function DrawingToolbarComponent({
     ) : null;
 
     return (
-        <nav ref={navRef} className={classes.bar} aria-label={translate('draw_tools')} data-tour='drawing'>
-            {favoritesBar}
+        <>
+        {favoritesBar}
+        {floating
+            ? (
+                <button type='button' className={classNames(classes.edgeTab, {[classes.edgeTabOpen]: barOpen})}
+                        aria-expanded={barOpen} aria-label={translate(barOpen ? 'draw_tools_hide' : 'draw_tools_show')}
+                        title={translate(barOpen ? 'draw_tools_hide' : 'draw_tools_show')} onClick={handleBarToggle}>
+                    <ChevronDownIcon size={14}/>
+                </button>
+            )
+            : null}
+        <nav ref={navRef} className={classNames(classes.bar, {[classes.barFloating]: floating, [classes.barClosed]: floating && !barOpen})}
+             aria-label={translate('draw_tools')} data-tour='drawing'>
             {GROUPS.map(groupButton)}
             {emojiGroup}
             <span className={classes.divider}/>
@@ -392,6 +407,7 @@ function DrawingToolbarComponent({
                 </Popover>
             </div>
         </nav>
+        </>
     );
 }
 

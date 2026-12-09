@@ -1,0 +1,22 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.progress-ring {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+
+    svg {
+        filter: drop-shadow(0 0 6px rgba(34, 195, 255, 0.35));
+    }
+
+    &__content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: rem(12);
+        font-weight: $weight700;
+        color: $white;
+    }
+}

@@ -1,0 +1,33 @@
+@use '../abstracts' as *;
+
+.flex-1 {
+    flex: 1;
+}
+
+.mr-15 {
+    margin-right: rem(15);
+}
+
+.ml-15 {
+    margin-left: rem(15);
+}
+
+.mt-15 {
+    margin-top: rem(15);
+}
+
+.mb-15 {
+    margin-bottom: rem(15);
+}
+
+.text-center {
+    text-align: center;
+}
+
+.w-100 {
+    width: 100%;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}

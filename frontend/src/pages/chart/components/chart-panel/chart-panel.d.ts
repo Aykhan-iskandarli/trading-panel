@@ -13,6 +13,8 @@ export interface IPanelTrade {
     disabled: boolean;
     onOrder: (order: IPaperOrderRequest) => void;  // placed at once
     onTicket: (ticket: IPaperTicket) => void;      // the full ticket, prefilled
+    onHideButtons: () => void;                     // BUY / SELL right-click › Hide
+    onTradingSettings: () => void;                 // BUY / SELL right-click › Settings
 }
 
 export interface IPanelDrawings {

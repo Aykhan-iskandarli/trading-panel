@@ -3,6 +3,10 @@ import {useQueryClient} from 'react-query';
 import {drawingsKey, useGetDrawings} from '../../actions/drawings.query';
 import {putDrawing, removeDrawing} from '../../actions/drawings.service';
 import {IDrawing} from './drawings';
+import {saveToolTemplate} from './tools';
+
+// Everything that makes up a drawing's look; places and text are not part of it.
+const lookOf = ({style, levels, levelStyles, options}: IDrawing): string => JSON.stringify([style, levels, levelStyles, options]);
 
 const UNDO_DEPTH = 50;
 const EMPTY: IDrawing[] = [];
@@ -49,7 +53,12 @@ export const useDrawings = (instrument: string) => {
     const upsert = useCallback(
         (drawing: IDrawing) => {
             const list = current();
-            const exists = list.some((d) => d.id === drawing.id);
+            const before = list.find((d) => d.id === drawing.id);
+            const exists = before !== undefined;
+            // TradingView: a tool's last look (color, width, levels...) becomes the look of its next drawing.
+            if (before && lookOf(before) !== lookOf(drawing)) {
+                saveToolTemplate(drawing);
+            }
             apply(exists ? list.map((d) => (d.id === drawing.id ? drawing : d)) : [...list, drawing]);
         },
         [apply, current],

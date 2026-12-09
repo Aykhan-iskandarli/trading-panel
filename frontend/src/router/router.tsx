@@ -8,6 +8,8 @@ import {Routes} from './routes';
 
 const ChartComponent = lazy(() => import('pages/chart/chart.component'));
 const DataComponent = lazy(() => import('pages/data/data.component'));
+// The trading journal: a sub-app with its own pages under /journal (loaded only when opened).
+const JournalAppComponent = lazy(() => import('journal/journal-app.component'));
 
 const router = createBrowserRouter([
     {
@@ -37,6 +39,10 @@ const router = createBrowserRouter([
                         <Suspense fallback={<LoaderComponent/>}><DataComponent/></Suspense>
                     </FeatureRouteComponent>
                 ),
+            },
+            {
+                path: `${Routes.journal}/*`,
+                element: <Suspense fallback={<LoaderComponent/>}><JournalAppComponent/></Suspense>,
             },
             {
                 path: '*',

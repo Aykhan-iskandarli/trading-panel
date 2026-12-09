@@ -1,0 +1,157 @@
+// Modul başqa layihəyə köçəndə də işləsin deyə layihə abstract-larından asılı deyil.
+// Rəngləri CSS dəyişənləri ilə xaricdən dəyişmək olar: --mascot-glow, --mascot-bubble-bg.
+
+.mascot {
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    user-select: none;
+
+    &__svg {
+        position: relative;
+        z-index: 1;
+        overflow: visible;
+    }
+
+    &__aura {
+        position: absolute;
+        left: 50%;
+        top: 46%;
+        width: 78%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        background: radial-gradient(circle, var(--mascot-glow, rgba(13, 128, 242, 0.42)) 0%, transparent 68%);
+        filter: blur(6px);
+        animation: mascot-aura 4s ease-in-out infinite;
+    }
+
+    &--happy &__aura,
+    &--excited &__aura {
+        background: radial-gradient(circle, rgba(34, 197, 94, 0.42) 0%, transparent 68%);
+    }
+
+    &--sad &__aura,
+    &--worried &__aura {
+        background: radial-gradient(circle, rgba(244, 63, 94, 0.32) 0%, transparent 68%);
+    }
+
+    &--sleepy &__aura {
+        opacity: 0.4;
+    }
+
+    // Qələbə seriyası: aura daha güclü və sürətli döyünür
+    &--weather-fire &__aura {
+        background: radial-gradient(circle, rgba(34, 195, 255, 0.6) 0%, rgba(29, 92, 255, 0.25) 45%, transparent 70%);
+        animation-duration: 1.4s;
+    }
+
+    &--weather-rain &__aura {
+        opacity: 0.35;
+    }
+
+    &__confetti {
+        position: absolute;
+        left: 50%;
+        top: 38%;
+        z-index: 2;
+        pointer-events: none;
+    }
+
+    &__confetti-piece {
+        position: absolute;
+        left: 0;
+        top: 0;
+        display: block;
+    }
+}
+
+.mascot-bubble__anchor {
+    position: relative;
+}
+
+.mascot-bubble {
+    position: relative;
+    max-width: 260px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    background: var(--mascot-bubble-bg, #1a2338);
+    border: 1px solid rgba(34, 195, 255, 0.35);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 0 24px rgba(13, 128, 242, 0.18);
+    color: #f1f5f9;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.45;
+    transform-origin: bottom left;
+
+    &::after {
+        content: '';
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        background: inherit;
+        border: inherit;
+        border-top: none;
+        border-left: none;
+        transform: rotate(45deg);
+    }
+
+    &--top::after {
+        left: 28px;
+        bottom: -8px;
+    }
+
+    &--left {
+        transform-origin: right center;
+
+        &::after {
+            right: -8px;
+            top: 50%;
+            margin-top: -7px;
+            transform: rotate(-45deg);
+        }
+    }
+
+    &--right {
+        transform-origin: left center;
+
+        &::after {
+            left: -8px;
+            top: 50%;
+            margin-top: -7px;
+            transform: rotate(135deg);
+        }
+    }
+
+    &__ghost {
+        visibility: hidden;
+    }
+
+    &__sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+}
+
+@keyframes mascot-aura {
+    0%,
+    100% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 0.85;
+    }
+
+    50% {
+        transform: translate(-50%, -50%) scale(1.08);
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mascot__aura {
+        animation: none;
+    }
+}

@@ -1,0 +1,177 @@
+@use '../abstracts' as *;
+
+// Ant Design overrides that ConfigProvider tokens cannot reach
+
+.ant-table-wrapper .ant-table {
+    background: transparent;
+}
+
+.ant-table-wrapper .ant-table-thead > tr > th {
+    background: transparent;
+    border-bottom: 1px solid $border;
+    color: $text-dim;
+    font-size: rem(11);
+    font-weight: $weight600;
+    letter-spacing: rem(1);
+    text-transform: uppercase;
+
+    &::before {
+        display: none !important;
+    }
+}
+
+.ant-table-wrapper .ant-table-tbody > tr > td {
+    border-bottom: 1px solid $border;
+}
+
+.ant-table-wrapper .ant-table-tbody > tr:last-child > td {
+    border-bottom: none;
+}
+
+// Açılan sətrin (expandable row) defolt fon rəngini ləğv edirik — daxildəki
+// komponent (məs. trade-list__detail) öz fonunu özü çəkir, ikisi üst-üstə
+// düşəndə kənarlarda açıq rəngli "köhnə" haşiyə qalırdı.
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-expanded-row > td {
+    background: transparent;
+    box-shadow: none;
+}
+
+.ant-modal .ant-modal-content {
+    background: $card-bg;
+    border: 1px solid $border;
+}
+
+.ant-modal .ant-modal-header {
+    background: transparent;
+}
+
+// AntD-nin defolt Modal mətn rəngləri açıq mövzu üçündür — bizim tünd fonda
+// (yuxarıdakı $card-bg) demək olar görünmür. Bura sadə Modal-ın başlığı VƏ
+// Modal.confirm()-in (title/content) hər ikisini əhatə edir.
+.ant-modal-title,
+.ant-modal-confirm-title {
+    color: $text !important;
+}
+
+.ant-modal-confirm-content,
+.ant-modal .ant-modal-body {
+    color: $text-muted !important;
+}
+
+.ant-modal-close {
+    color: $text-dim;
+
+    &:hover {
+        color: $text;
+    }
+}
+
+.ant-tabs .ant-tabs-nav::before {
+    display: none;
+}
+
+// Popconfirm — delete confirmations across models, questions and badges
+.ant-popover.ant-popconfirm {
+    .ant-popover-inner {
+        min-width: rem(268);
+        padding: rem(16) rem(18);
+        background: $elevated-bg;
+        border: 1px solid $border-strong;
+        border-radius: rem(14);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .ant-popover-arrow {
+        &::before {
+            background: $elevated-bg;
+        }
+    }
+
+    .ant-popconfirm-message {
+        align-items: flex-start;
+        margin-bottom: rem(16);
+        padding: 0;
+    }
+
+    .ant-popconfirm-message-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: rem(30);
+        height: rem(30);
+        min-width: rem(30);
+        margin-right: rem(12);
+        border-radius: rem(9);
+        background: rgba(244, 63, 94, 0.14);
+
+        .anticon {
+            color: $error;
+            font-size: rem(15);
+        }
+    }
+
+    .ant-popconfirm-title {
+        font-size: rem($text-size);
+        font-weight: $weight600;
+        line-height: 1.5;
+        color: $text;
+    }
+
+    .ant-popconfirm-description {
+        margin-top: rem(4);
+        font-size: rem($small);
+        line-height: 1.6;
+        color: $text-muted;
+    }
+
+    .ant-popconfirm-buttons {
+        display: flex;
+        justify-content: flex-end;
+        gap: rem(8);
+        margin-bottom: 0;
+
+        .ant-btn {
+            height: rem(32);
+            padding: 0 rem(16);
+            border-radius: rem(8);
+            font-size: rem($small);
+            font-weight: $weight600;
+            margin-inline-start: 0;
+            @include transition;
+        }
+
+        .ant-btn-default {
+            background: transparent;
+            border-color: $border-strong;
+            color: $text-muted;
+
+            &:hover {
+                border-color: $text-dim;
+                color: $text;
+            }
+        }
+
+        .ant-btn-primary {
+            background: $error;
+            border-color: $error;
+            color: $white;
+            box-shadow: none;
+
+            &:hover {
+                background: #e11d48;
+                border-color: #e11d48;
+            }
+
+            &:active {
+                transform: scale(0.97);
+            }
+        }
+    }
+}
+
+.Toastify__toast {
+    background: $elevated-bg;
+    color: $text;
+    border: 1px solid $border;
+    border-radius: rem(12);
+}

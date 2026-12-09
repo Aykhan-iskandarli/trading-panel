@@ -1,0 +1,122 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.screenshot-upload {
+    &__zone {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: rem(6);
+        min-height: rem(190);
+        padding: rem(20);
+        border-radius: rem($radius);
+        border: 1.5px dashed $border-strong;
+        background: rgba(255, 255, 255, 0.015);
+        text-align: center;
+        cursor: pointer;
+        @include transition(border-color background);
+
+        &:hover,
+        &--dragging {
+            border-color: $secondary;
+            background: $secondary-soft;
+
+            .screenshot-upload__icon {
+                transform: translateY(rem(-3));
+            }
+        }
+
+        &--busy {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $secondary;
+            outline-offset: 2px;
+        }
+    }
+
+    &__icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: rem(46);
+        height: rem(46);
+        border-radius: 50%;
+        background: $secondary-soft;
+        color: $secondary;
+        @include transition(transform);
+    }
+
+    &__title {
+        font-size: rem(13);
+        font-weight: $weight600;
+        color: $text;
+    }
+
+    &__sub {
+        font-size: rem(12);
+        color: $text-dim;
+    }
+
+    &__preview {
+        display: flex;
+        flex-direction: column;
+        gap: rem(10);
+    }
+
+    &__image {
+        width: 100% !important;
+        max-height: rem(220);
+        object-fit: contain;
+        border-radius: rem(10);
+        border: 1px solid $border;
+        background: $main-bg;
+    }
+
+    .ant-image {
+        display: block;
+        width: 100%;
+    }
+
+    &__actions {
+        display: flex;
+        gap: rem(8);
+    }
+
+    &__action {
+        display: inline-flex;
+        align-items: center;
+        gap: rem(6);
+        padding: rem(6) rem(12);
+        border-radius: rem(8);
+        border: 1px solid $border;
+        background: transparent;
+        color: $text-muted;
+        font-family: inherit;
+        font-size: rem(12);
+        font-weight: $weight600;
+        cursor: pointer;
+        @include transition;
+
+        &:hover {
+            color: $secondary;
+            border-color: $border-neon;
+        }
+
+        &--danger:hover {
+            color: $loss;
+            border-color: rgba(244, 63, 94, 0.4);
+        }
+
+        &:focus-visible {
+            outline: 2px solid $secondary;
+            outline-offset: 2px;
+        }
+    }
+
+    &__input {
+        display: none;
+    }
+}

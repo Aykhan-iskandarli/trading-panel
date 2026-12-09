@@ -1,0 +1,31 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: rem(10);
+    padding: rem(64) rem(20);
+    text-align: center;
+
+    &__icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: $text-dim;
+        opacity: 0.5;
+        margin-bottom: rem(6);
+    }
+
+    &__title {
+        font-size: rem(15);
+        font-weight: $weight500;
+        color: $text-muted;
+    }
+
+    &__description {
+        font-size: rem($small);
+        color: $text-dim;
+    }
+}

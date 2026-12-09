@@ -7,8 +7,11 @@ Messages (`data:` lines, JSON):
   {"type": "status", "state": ..., "last_tick": ...}   the price stream's state, every few seconds
 """
 import asyncio
+import dataclasses
 import json
+import threading
 import time
+from concurrent.futures import Future
 from collections.abc import AsyncIterator
 from typing import Annotated
 
@@ -29,6 +32,7 @@ router = APIRouter(prefix="/api/live")
 POLL = 0.25          # seconds between tick reads
 STATUS_EVERY = 5.0   # seconds between status messages (they double as keep-alives)
 RETRY_FETCH = 10.0   # seconds before asking OANDA again after a failed candle request
+SHARE_SECONDS = 5.0  # a candle answer serves every chart asking the same thing this long
 
 
 def _event(payload: dict[str, object]) -> str:
@@ -54,10 +58,51 @@ def _fetch(instrument: str, tf: str, since: int) -> list[LiveBar]:
         return fetch_recent(client, instrument, tf, since)
 
 
+# One OANDA request per (instrument, interval, start), whatever the number of charts: at a bar close every
+# open chart of that symbol asks for the same official candle in the same second. The first caller fetches,
+# the ones arriving meanwhile wait for its answer, later ones within SHARE_SECONDS reuse it.
+_share_lock = threading.Lock()
+_inflight: dict[tuple[str, str, int], Future] = {}
+_answers: dict[tuple[str, str, int], tuple[float, list[LiveBar]]] = {}
+
+
+def _copies(bars: list[LiveBar]) -> list[LiveBar]:
+    return [dataclasses.replace(b) for b in bars]   # each chart's LiveSeries edits its own bars
+
+
+def _shared_fetch(instrument: str, tf: str, since: int) -> list[LiveBar]:
+    key = (instrument, tf, since)
+    with _share_lock:
+        now = time.monotonic()
+        for k in [k for k, (at, _) in _answers.items() if now - at >= SHARE_SECONDS]:
+            del _answers[k]
+        if key in _answers:
+            return _copies(_answers[key][1])
+        waiting = _inflight.get(key)
+        if waiting is None:
+            _inflight[key] = mine = Future()
+    if waiting is not None:
+        return _copies(waiting.result(timeout=60))
+    try:
+        bars = _fetch(instrument, tf, since)
+    except Exception as exc:
+        with _share_lock:
+            _inflight.pop(key, None)
+        mine.set_exception(exc)
+        raise
+    with _share_lock:
+        _answers[key] = (time.monotonic(), bars)
+        _inflight.pop(key, None)
+    mine.set_result(bars)
+    return _copies(bars)
+
+
 async def live_events(request: Request, instrument: str, tf: str, since: int | None) -> AsyncIterator[str]:
     series = LiveSeries(instrument, tf)
     seq = hub.seq()                       # taken before the fetch: no tick between the two is lost
-    want = since if since is not None else int(time.time()) - 300 * tf_seconds(tf)
+    step = tf_seconds(tf)
+    # Without a start: from a whole bar, so charts opened in the same bar share one request.
+    want = since if since is not None else (int(time.time()) - 300 * step) // step * step
     fetched = False
     next_fetch = 0.0
     next_status = 0.0
@@ -66,7 +111,7 @@ async def live_events(request: Request, instrument: str, tf: str, since: int | N
         now = time.time()
         if not fetched and now >= next_fetch and live_ok(instrument):
             try:
-                yield _bars(series.merge(await asyncio.to_thread(_fetch, instrument, tf, want)))
+                yield _bars(series.merge(await asyncio.to_thread(_shared_fetch, instrument, tf, want)))
                 fetched = True
             except Exception as exc:   # OANDA down or no token yet: keep streaming ticks, retry later
                 next_fetch = now + RETRY_FETCH
@@ -75,7 +120,7 @@ async def live_events(request: Request, instrument: str, tf: str, since: int | N
             closed_bucket = series.official_due[1]
             series.official_due = None
             try:
-                yield _bars(series.merge(await asyncio.to_thread(_fetch, instrument, tf, closed_bucket)))
+                yield _bars(series.merge(await asyncio.to_thread(_shared_fetch, instrument, tf, closed_bucket)))
             except Exception:
                 pass   # the tick-built bar stays; the auto sync stores OANDA's candle anyway
 

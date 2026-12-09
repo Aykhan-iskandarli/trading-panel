@@ -134,6 +134,22 @@ export const useChartPanelStyles = createUseStyles({
         position: 'absolute',
         inset: 0,   // the legend floats over the chart
         zIndex: 0,  // own layer: the chart's canvases (z-index 2 inside) stay under the legend
+        transition: 'opacity 0.18s ease',
+    },
+    // Switching symbol / interval: a still of the old chart lies over it and melts away when the new bars are in.
+    ghost: {
+        display: 'none',
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        zIndex: 1,
+        pointerEvents: 'none',
+        transition: 'opacity 0.35s ease 0.15s, filter 0.35s ease 0.15s',   // a quick (cached) switch never dims
+    },
+    ghostWaiting: {
+        opacity: 0.45,
+        filter: 'blur(1.5px) saturate(0.8)',
     },
     tip: {
         position: 'absolute',

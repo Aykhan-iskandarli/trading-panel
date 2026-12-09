@@ -1,0 +1,32 @@
+@use 'color' as *;
+@use 'functions' as *;
+
+// Responsive breakpoint — max-width based
+@mixin breakpoint($value) {
+    @media (max-width: #{$value}px) {
+        @content;
+    }
+}
+
+@mixin transition($property: all, $duration: 0.3s, $timing: ease) {
+    transition: $property $duration $timing;
+}
+
+// Card surface used across the panel
+@mixin card {
+    background: $card-bg;
+    border: 1px solid $border;
+    border-radius: rem(14);
+}
+
+@mixin flex-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+@mixin truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

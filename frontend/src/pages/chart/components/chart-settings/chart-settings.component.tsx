@@ -1,5 +1,5 @@
 import {ChangeEvent, ReactNode, useCallback, useEffect, useRef, useState} from 'react';
-import {Button, Checkbox, ColorPicker, Dropdown, Input, Modal, Select} from 'antd';
+import {Button, Checkbox, ColorPicker, Dropdown, Input, InputNumber, Modal, Select} from 'antd';
 import type {Color} from 'antd/es/color-picker';
 import type {MenuProps} from 'antd';
 import {useDispatch} from 'react-redux';
@@ -35,14 +35,16 @@ const svg = (children: ReactNode) => (
 );
 const STATUS_ICON = svg(<path d='M6.5 8.5h15M6.5 13.5h15M6.5 18.5h9'/>);
 const SCALES_ICON = svg(<path d='M7.5 5.5v15h15M7.5 9.5h-2M7.5 14.5h-2M11.5 20.5v2M17.5 20.5v2M10 17l4-5 3 3 4.5-6'/>);
+const TRADING_ICON = svg(<path d='M4.5 19.5l6-6 4 4 9-9M17.5 8.5h6v6'/>);
 const CANVAS_ICON = svg(<path d='M18.5 5.5l4 4-11 11h-4v-4zM16 8l4 4'/>);
 
-type ITab = 'symbol' | 'status' | 'scales' | 'canvas' | 'drawings';
+export type ITab = 'symbol' | 'status' | 'scales' | 'canvas' | 'trading' | 'drawings';
 const TABS: {key: ITab; label: string; icon: ReactNode}[] = [
     {key: 'symbol', label: 'chart_tab_symbol', icon: <CandlesIcon size={22} stroke={1.1}/>},
     {key: 'status', label: 'chart_tab_status', icon: STATUS_ICON},
     {key: 'scales', label: 'chart_tab_scales', icon: SCALES_ICON},
     {key: 'canvas', label: 'chart_tab_canvas', icon: CANVAS_ICON},
+    {key: 'trading', label: 'chart_tab_trading', icon: TRADING_ICON},
     {key: 'drawings', label: 'chart_tab_drawings', icon: <DrawingToolIcon name='fib' size={28} stroke={1}/>},
 ];
 
@@ -54,7 +56,7 @@ const CANDLE_PARTS: {label: string; show: 'showBody' | 'showBorders' | 'showWick
     {label: 'chart_wick', show: 'showWick', up: 'wickUpColor', down: 'wickDownColor'},
 ];
 type IFlag = 'legendTitle' | 'legendOhlc' | 'legendChange' | 'legendVolume' | 'legendIndicators'
-    | 'lastPriceLabel' | 'lastPriceLine' | 'countdown' | 'watermark';
+    | 'lastPriceLabel' | 'lastPriceLine' | 'countdown' | 'watermark' | 'buySellButtons' | 'positionsOrders' | 'symbolLabel' | 'weekdayLabels';
 const PRECISIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 const ZONES: {value: ITimeZone; label: string}[] = [
     {value: 'America/New_York', label: 'tz_ny'},
@@ -71,7 +73,7 @@ const FONT_SIZES = [10, 11, 12, 13, 14, 16];
 
 // TradingView's chart Settings window: sections on the left, label / control rows on the right.
 // Changes apply at once; Cancel and the close cross put back what was there on open.
-function ChartSettingsComponent({open, appearance, onChange, onClose}: IChartSettings) {
+function ChartSettingsComponent({open, appearance, onChange, onClose, initialTab}: IChartSettings) {
 
     const translate = useLocalization();
     const classes = useChartSettingsStyles();
@@ -90,6 +92,9 @@ function ChartSettingsComponent({open, appearance, onChange, onClose}: IChartSet
     useEffect(() => {
         if (open) {
             opened.current = {appearance, timeZone};
+            if (initialTab) {
+                setTab(initialTab);
+            }
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open]);
@@ -232,6 +237,14 @@ function ChartSettingsComponent({open, appearance, onChange, onClose}: IChartSet
                 {check('lastPriceLabel', translate('chart_last_label'))}
                 {check('lastPriceLine', translate('chart_last_line'))}
                 {check('countdown', translate('chart_countdown'))}
+                {check('symbolLabel', translate('chart_symbol_label'))}
+                {heading('chart_sec_time_scale')}
+                {check('weekdayLabels', translate('chart_weekday_labels'))}
+                {row(translate('chart_hours_format'), (
+                    <Select className={classes.select} value={appearance.hour12 ? 12 : 24}
+                            onChange={(value: number) => set({hour12: value === 12})}
+                            options={[{value: 24, label: '24' + translate('chart_hours')}, {value: 12, label: '12' + translate('chart_hours')}]}/>
+                ))}
             </>
         ),
         canvas: (
@@ -291,6 +304,35 @@ function ChartSettingsComponent({open, appearance, onChange, onClose}: IChartSet
                 ))}
                 {row(translate('chart_scale_lines'),
                     swatch(appearance.scaleLineColor, (hex) => set({scaleLineColor: hex}), translate('chart_scale_lines')))}
+                {heading('chart_sec_buttons')}
+                {row(translate('chart_nav_buttons'), (
+                    <Select className={classes.select} value={appearance.navButtons}
+                            onChange={(value: IChartAppearance['navButtons']) => set({navButtons: value})}
+                            options={[
+                                {value: 'hover', label: translate('chart_visible_hover')},
+                                {value: 'always', label: translate('chart_visible_always')},
+                                {value: 'hidden', label: translate('chart_visible_hidden')},
+                            ]}/>
+                ))}
+                {heading('chart_sec_margins')}
+                {row(translate('chart_margin_top'), (
+                    <InputNumber className={classes.select} min={0} max={40} value={appearance.marginTop} addonAfter='%'
+                                 onChange={(value) => set({marginTop: value ?? 0})}/>
+                ))}
+                {row(translate('chart_margin_bottom'), (
+                    <InputNumber className={classes.select} min={0} max={40} value={appearance.marginBottom} addonAfter='%'
+                                 onChange={(value) => set({marginBottom: value ?? 0})}/>
+                ))}
+            </>
+        ),
+        trading: (
+            <>
+                {heading('chart_trading_general')}
+                {check('buySellButtons', translate('chart_buy_sell_buttons'))}
+                <span className={classes.hint}>{translate('chart_buy_sell_hint')}</span>
+                {heading('chart_trading_appearance')}
+                {check('positionsOrders', translate('chart_positions_orders'))}
+                <span className={classes.hint}>{translate('chart_positions_orders_hint')}</span>
             </>
         ),
         drawings: (

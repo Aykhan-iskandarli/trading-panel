@@ -75,7 +75,10 @@ export const useGetCandleHistory = (instrument: string | null, tf: string, until
         getNextPageParam: (last) => (last.hasMore && last.bars.length ? last.bars[0].time : undefined),
         staleTime: Infinity,
         cacheTime: 5 * 60_000,
-        retry: false,
+        // A short hiccup (backend restarting, the session cookie just set after login) is not an error:
+        // the loader stays while it tries again (1s, 2s, 4s, then every 5s); the error shows only after ~25s.
+        retry: 7,
+        retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 5000),
         retryOnMount: false,
         refetchOnReconnect: false,
         refetchOnWindowFocus: false,

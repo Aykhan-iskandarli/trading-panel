@@ -21,10 +21,12 @@ def _load_env_file(path: Path) -> None:
         os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
+# MARKET_SKIP_ENV_FILE=1 (the tests): no .env at all, so local settings never change test results.
 # backend/.env first; MARKET_ENV_FILE can point at an existing .env elsewhere, so a token is
 # never copied between projects.
-_load_env_file(BACKEND_DIR / ".env")
-if os.environ.get("MARKET_ENV_FILE"):
+if os.environ.get("MARKET_SKIP_ENV_FILE") != "1":
+    _load_env_file(BACKEND_DIR / ".env")
+if os.environ.get("MARKET_ENV_FILE") and os.environ.get("MARKET_SKIP_ENV_FILE") != "1":
     _load_env_file(Path(os.environ["MARKET_ENV_FILE"]))
 
 

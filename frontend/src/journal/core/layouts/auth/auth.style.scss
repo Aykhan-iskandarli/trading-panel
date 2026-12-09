@@ -1,0 +1,64 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.auth {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: rem(24);
+    background: radial-gradient(ellipse at 50% 30%, rgba(13, 128, 242, 0.16), transparent 60%), $main-bg;
+    overflow: hidden;
+
+    // Loqodakı neon halqanı xatırladan, yavaş fırlanan dairələr
+    &__bg {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+    }
+
+    &__ring {
+        position: absolute;
+        width: min(rem(900), 140vw);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        border: 1px solid rgba(34, 195, 255, 0.12);
+        box-shadow: 0 0 rem(80) rgba(13, 128, 242, 0.12), inset 0 0 rem(80) rgba(13, 128, 242, 0.08);
+        animation: auth-breathe 8s ease-in-out infinite;
+
+        &--inner {
+            width: min(rem(620), 100vw);
+            border-color: rgba(13, 128, 242, 0.18);
+            animation-delay: -4s;
+        }
+    }
+
+    &__content {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: rem(760);
+    }
+}
+
+@keyframes auth-breathe {
+    0%,
+    100% {
+        transform: scale(1);
+        opacity: 0.7;
+    }
+
+    50% {
+        transform: scale(1.04);
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth__ring {
+        animation: none;
+    }
+}

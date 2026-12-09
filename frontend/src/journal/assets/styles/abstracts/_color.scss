@@ -1,0 +1,53 @@
+// Trade Journal — rəng palitrası
+//
+// Loqodan götürülüb: qara fon üzərində neon mavi halqa və monoqram.
+// Monoqramın yuxarısı tünd mavi, aşağısı parlaq cyan — bu keçid $gradient-primary-dədir.
+
+$primary: #0d80f2;
+$primary-hover: #3b9bff;
+$primary-soft: rgba(13, 128, 242, 0.14);
+$secondary: #22c3ff;
+$secondary-soft: rgba(34, 195, 255, 0.14);
+$rose: #ec4899;
+$rose-soft: rgba(236, 72, 153, 0.14);
+$amber: #f59e0b;
+$amber-soft: rgba(245, 158, 11, 0.14);
+
+$main-bg: #05070d;
+$card-bg: #0d1322;
+$card-bg-hover: #121a2e;
+$sidebar-bg: #070b15;
+$elevated-bg: #16203a;
+
+$border: rgba(255, 255, 255, 0.07);
+$border-strong: rgba(255, 255, 255, 0.15);
+$border-neon: rgba(34, 195, 255, 0.35);
+
+$text: #e5e7eb;
+$text-muted: #9ca3af;
+$text-dim: #6b7280;
+
+$white: #ffffff;
+$black: #000000;
+$error: #f43f5e;
+$success: #22c55e;
+$warning: #f59e0b;
+
+// P&L rəngləri — yaşıl/qırmızı yalnız nəticə üçündür, brend rəngi deyil.
+$profit: $success;
+$profit-soft: rgba(34, 197, 94, 0.14);
+$loss: $error;
+$loss-soft: rgba(244, 63, 94, 0.14);
+
+$gradient-primary: linear-gradient(135deg, #1d5cff 0%, #0d80f2 50%, #22c3ff 100%);
+$shadow-primary: 0 8px 24px rgba(13, 128, 242, 0.32);
+$neon-glow: 0 0 0 1px rgba(34, 195, 255, 0.25), 0 0 28px rgba(13, 128, 242, 0.28);
+
+$colors: (
+    'primary': $primary,
+    'secondary': $secondary,
+    'rose': $rose,
+    'amber': $amber,
+    'error': $error,
+    'success': $success,
+);

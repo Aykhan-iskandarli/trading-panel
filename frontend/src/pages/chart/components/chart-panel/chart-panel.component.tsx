@@ -73,6 +73,17 @@ import {useChartPanelStyles} from './chart-panel.style';
 import {IChartPanel} from './chart-panel';
 
 const toRect = (r: DOMRect): IRect => ({x: r.left, y: r.top, w: r.width, h: r.height});
+// TradingView: the last price line and label are green / red by the last bar's direction,
+// whatever color the candle bodies are set to (white bodies would hide them otherwise).
+const markLastPrice = (series: ISeriesApi<'Candlestick'>, bar?: {open: number; close: number}): void => {
+    if (!bar) {
+        return;
+    }
+    const color = bar.close >= bar.open ? colors.bull : colors.bear;
+    if (series.options().priceLineColor !== color) {
+        series.applyOptions({priceLineColor: color});
+    }
+};
 const compact = new Intl.NumberFormat('en-US', {notation: 'compact', maximumFractionDigits: 2});
 
 // Live bars kept per chart; older ones are in the stored history by then.
@@ -118,6 +129,8 @@ function ChartPanelComponent({
 
     const containerRef = useRef<HTMLDivElement>(null);
     const chartRef = useRef<IChartApi | null>(null);
+    // A picture of the chart as it was before a symbol / interval switch: it melts into the new chart.
+    const ghostRef = useRef<HTMLCanvasElement>(null);
     const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
     const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
     const boxesRef = useRef<BoxesPrimitive | null>(null);
@@ -173,7 +186,8 @@ function ChartPanelComponent({
     // Replay chooser: the bars right of the hovered one (hidden after the click) are dimmed up to the price scale.
     const [pickDim, setPickDim] = useState<{left: number; width: number} | null>(null);
 
-    const {data, isLoading, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage} =
+    // isPreviousData: the bars on screen still belong to the symbol / interval switched away from.
+    const {data, isLoading, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isPreviousData} =
         useGetCandleHistory(instrumentId, tf, replay?.anchor ?? null);
 
     // Replay: this chart's own frames from the anchor (the partner's minutes differ from the main's).
@@ -580,7 +594,7 @@ function ChartPanelComponent({
                 vertLine: {color: appearance.crosshairColor, style: appearance.crosshairStyle},
                 horzLine: {color: appearance.crosshairColor, style: appearance.crosshairStyle},
             },
-            rightPriceScale: {borderColor: border},
+            rightPriceScale: {borderColor: border, scaleMargins: {top: appearance.marginTop / 100, bottom: appearance.marginBottom / 100}},
             timeScale: {borderColor: border},
         });
         // Candles / hollow candles: this series draws them. Other types: it turns invisible, the display series draws.
@@ -599,6 +613,7 @@ function ChartPanelComponent({
             wickUpColor: pick(a.showWick, a.wickUpColor),
             wickDownColor: pick(a.showWick, a.wickDownColor),
             lastValueVisible: own && a.lastPriceLabel,
+            title: a.symbolLabel ? title : '',
             priceLineVisible: own && a.lastPriceLine,
         });
         displayRef.current?.setLastValue(a.lastPriceLabel, a.lastPriceLine);
@@ -608,7 +623,7 @@ function ChartPanelComponent({
             borderUp: a.showBorders ? a.borderUpColor : none, borderDown: a.showBorders ? a.borderDownColor : none,
             wickUp: a.showWick ? a.wickUpColor : none, wickDown: a.showWick ? a.wickDownColor : none,
         });
-    }, [appearance, chartType]);
+    }, [appearance, chartType, title]);
 
     // Settings window of one drawing, kept as it was when opened (Cancel goes back to it).
     const [settingsFor, setSettingsFor] = useState<IDrawing | null>(null);
@@ -711,21 +726,40 @@ function ChartPanelComponent({
         chartRef.current?.applyOptions({
             localization: {
                 locale,
-                timeFormatter: (time: Time) => formatTime(time as number, 'UTC', lang, true, seconds),
+                timeFormatter: (time: Time) => formatTime(time as number, 'UTC', lang, true, seconds,
+                    {hour12: appearance.hour12, weekday: appearance.weekdayLabels}),
             },
             timeScale: {
                 secondsVisible: seconds,
-                tickMarkFormatter: (time: Time, type: number) => tickMarkText(time as number, type, lang),
+                tickMarkFormatter: (time: Time, type: number) => tickMarkText(time as number, type, lang, appearance.hour12),
             },
         });
-    }, [lang, tf]);
+    }, [lang, tf, appearance.hour12, appearance.weekdayLabels]);
 
     // Another instrument / timeframe / replay start: the live (or replayed) bars of the previous one must go.
     useEffect(() => {
+        const ghost = ghostRef.current;
+        const chart = chartRef.current;
+        if (ghost && chart && shownRef.current.length) {
+            const shot = chart.takeScreenshot();
+            ghost.width = shot.width;
+            ghost.height = shot.height;
+            ghost.getContext('2d')?.drawImage(shot, 0, 0);
+            ghost.getAnimations().forEach((a) => a.cancel());
+            delete ghost.dataset.fading;
+            ghost.style.display = 'block';
+        }
         liveRef.current = [];
         appliedRef.current = {key: '', count: 0};
         setLiveState('connecting');
     }, [instrumentId, tf, replayKey]);
+
+    // The new symbol failed to load: no still of the old one may stay over the error.
+    useEffect(() => {
+        if (isError && ghostRef.current) {
+            ghostRef.current.style.display = 'none';
+        }
+    }, [isError]);
 
     useEffect(() => {
         if (!picking) {
@@ -743,6 +777,9 @@ function ChartPanelComponent({
         }
         if (replayOn && (!firstPage || !replayPage0)) {
             return;   // replay: wait for both the history and the first frames (no future bar may flash)
+        }
+        if (isPreviousData) {
+            return;   // never draw the old symbol's bars under the new name: wait, then show the new ones at once
         }
         const key = `${instrumentId}|${tf}|${timeZone}|${replayAnchor ?? ''}`;
         const points: CandlestickData<UTCTimestamp>[] = [];
@@ -763,11 +800,30 @@ function ChartPanelComponent({
         const priceFormat = {type: 'custom' as const, minMove: 1 / 10 ** precision, formatter: (p: number) => formatPrice(p, precision)};
         series.applyOptions({priceFormat});
         series.setData(points);
+        markLastPrice(series, points[points.length - 1]);
         displayRef.current?.setPriceFormat(priceFormat);
         displayRef.current?.setData(points);
         chartTimesRef.current = points.map((p) => p.time);
         shownBarsRef.current = kept;
 
+        if (points.length && before.length && before.key.split('|').slice(0, 2).join('|') !== key.split('|').slice(0, 2).join('|')) {
+            // Another symbol / interval in the same chart: the new bars come in softly, the chart stays in place.
+            containerRef.current?.animate([{opacity: 0}, {opacity: 1}], {duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)'});
+        }
+        {
+            // New bars (or none: no data) are drawn: the still of the old chart goes.
+            const ghost = ghostRef.current;
+            if (ghost && ghost.style.display === 'block' && !ghost.dataset.fading) {
+                ghost.dataset.fading = '1';
+                const fade = ghost.animate([{opacity: 1, filter: 'blur(0px)'}, {opacity: 0, filter: 'blur(3px)'}],
+                    {duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards'});
+                fade.onfinish = () => {
+                    ghost.style.display = 'none';
+                    delete ghost.dataset.fading;
+                    fade.cancel();
+                };
+            }
+        }
         if (points.length && (before.key !== key || before.length === 0)) {
             const pad = rightPadRef.current;
             timeScale.setVisibleLogicalRange({from: points.length - INITIAL_VISIBLE_BARS, to: points.length + pad});
@@ -779,7 +835,7 @@ function ChartPanelComponent({
         setShownBars(kept);
         setShownFor(`${instrumentId}|${tf}`);
         setHoverIndex(null);
-    }, [bars, timeZone, precision, instrumentId, tf, liveVersion, replayOn, firstPage, replayPage0, replayAnchor]);
+    }, [bars, timeZone, precision, instrumentId, tf, liveVersion, replayOn, firstPage, replayPage0, replayAnchor, isPreviousData]);
 
     // Live: open the stream once the newest stored bars are here; it fills what came after them.
     const historyLast = firstPage?.bars.length ? firstPage.bars[firstPage.bars.length - 1].time : null;
@@ -831,6 +887,9 @@ function ChartPanelComponent({
             const lastTime = times.length ? times[times.length - 1] : -Infinity;
             if (time >= lastTime) {
                 displayRef.current?.update(point);
+            }
+            if (time >= lastTime) {
+                markLastPrice(series, point);
             }
             if (time > lastTime) {
                 series.update(point);
@@ -1058,9 +1117,10 @@ function ChartPanelComponent({
             onMouseLeave={handleNavLeave}
         >
             <div className={classNames(classes.body, {[classes.bodyLight]: lightBg})}>
-                <OhlcLegendComponent bar={legendBar} previousClose={legendPrev} precision={precision} show={legendShow} actions={trade ? (
+                <OhlcLegendComponent bar={legendBar} previousClose={legendPrev} precision={precision} show={legendShow} actions={trade && appearance.buySellButtons ? (
                     <BuySellComponent price={shownBars.length ? shownBars[shownBars.length - 1].close : null} precision={precision}
-                                      disabled={trade.disabled} onSell={handleSellTicket} onBuy={handleBuyTicket}/>
+                                      disabled={trade.disabled} onSell={handleSellTicket} onBuy={handleBuyTicket}
+                                      onHide={trade.onHideButtons} onSettings={trade.onTradingSettings}/>
                 ) : null} extra={(
                     <IndicatorLegendComponent count={legendRows.length}>{legendRows}</IndicatorLegendComponent>
                 )} head={(
@@ -1085,11 +1145,14 @@ function ChartPanelComponent({
                 )}/>
                 <div ref={containerRef} className={classNames(classes.canvas, {[classes.picking]: picking})}
                      onContextMenu={handleContextMenu}/>
-                <ChartNavComponent chart={chartRef.current} visible={navShown} onReset={handleResetView}/>
+                <canvas ref={ghostRef} className={classNames(classes.ghost, {[classes.ghostWaiting]: isPreviousData})} aria-hidden='true'/>
+                {appearance.navButtons === 'hidden' ? null : (
+                    <ChartNavComponent chart={chartRef.current} visible={appearance.navButtons === 'always' || navShown} onReset={handleResetView}/>
+                )}
                 {techViews.filter((v) => v.pane > 0 && paneTops[v.pane] !== undefined).map((v) => (
                     <div key={v.item.id} className={legendClasses.pane} style={{top: paneTops[v.pane] + 4}}>{techRow(v)}</div>
                 ))}
-                {paper ? <PaperOverlayComponent paper={paper} geometry={overlayGeometry} onQty={trade?.onQty} draft={draft}
+                {paper && appearance.positionsOrders ? <PaperOverlayComponent paper={paper} geometry={overlayGeometry} onQty={trade?.onQty} draft={draft}
                                                  onDraftChange={setDraft} onDraftSend={handleDraftSend}
                                                  onDraftCancel={handleDraftCancel}/> : null}
                 {tradeMenu

@@ -317,4 +317,50 @@ export const useDrawingToolbarStyles = createUseStyles({
             color: colors.white,
         },
     },
+    // Full screen: the bar floats over the left of the charts and opens from a tab on the edge.
+    barFloating: {
+        position: 'fixed',
+        left: rem(6),
+        top: '50%',
+        transform: 'translateY(-50%)',
+        maxHeight: 'calc(100vh - 96px)',
+        zIndex: 30,
+        border: `1px solid ${colors.border}`,
+        boxShadow: `0 ${rem(2)} ${rem(12)} ${colors.shadow}`,
+    },
+    barClosed: {
+        display: 'none',
+    },
+    edgeTab: {
+        position: 'fixed',
+        left: 0,
+        top: '50%',
+        transform: 'translateY(-50%)',
+        zIndex: 31,
+        width: rem(16),
+        height: rem(48),
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 0,
+        border: `1px solid ${colors.border}`,
+        borderLeft: 'none',
+        borderRadius: [0, rem(6), rem(6), 0],
+        background: colors.surfaceRaised,
+        color: colors.textMuted,
+        cursor: 'pointer',
+        '& svg': {
+            transform: 'rotate(-90deg)',
+            transition: 'transform 0.2s ease',
+        },
+        '&:hover': {
+            color: colors.white,
+        },
+    },
+    edgeTabOpen: {
+        left: rem(60),
+        '& svg': {
+            transform: 'rotate(90deg)',
+        },
+    },
 }, {name: 'DrawingToolbar'});

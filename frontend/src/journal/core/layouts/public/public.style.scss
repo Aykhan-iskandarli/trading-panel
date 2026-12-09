@@ -1,0 +1,136 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.public {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: $main-bg;
+
+    // Arxa fon: yavaş üzən neon ləkələr + incə grid
+    &__bg {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    &__blob {
+        position: absolute;
+        width: rem(520);
+        height: rem(520);
+        border-radius: 50%;
+        filter: blur(rem(90));
+        opacity: 0.35;
+
+        &--one {
+            top: rem(-160);
+            right: rem(-120);
+            background: radial-gradient(circle, rgba(13, 128, 242, 0.55), transparent 70%);
+            animation: public-float 18s ease-in-out infinite;
+        }
+
+        &--two {
+            bottom: rem(-200);
+            left: rem(120);
+            background: radial-gradient(circle, rgba(34, 195, 255, 0.35), transparent 70%);
+            animation: public-float 22s ease-in-out infinite reverse;
+        }
+    }
+
+    &__grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+            linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+        background-size: rem(44) rem(44);
+        mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 75%);
+    }
+
+    // Gecə rejimi (yerli vaxtla 23:00–06:00): fon tündləşir, ləkələr bənövşəyiyə çalır.
+    &--night {
+        background: #03040a;
+
+        .public__blob--one {
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.45), transparent 70%);
+            opacity: 0.25;
+        }
+
+        .public__blob--two {
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.3), transparent 70%);
+            opacity: 0.2;
+        }
+
+        .public__grid {
+            opacity: 0.5;
+        }
+    }
+
+    &__blob,
+    &__grid {
+        transition: opacity 2s ease, background 2s ease;
+    }
+
+    &__main {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex: 1;
+        min-height: 0;
+    }
+
+    &__body {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__content {
+        flex: 1;
+        min-width: 0;
+        padding: rem(28);
+        // Küncdəki xarakter son sətirləri örtməsin deyə aşağıda boşluq.
+        padding-bottom: rem(120);
+        @include transition(padding);
+
+        @include breakpoint($breakpoint) {
+            padding: rem(16);
+            padding-bottom: rem(110);
+        }
+    }
+
+    // Mobil menyu açıq olanda arxa fonu tündləşdirən pərdə.
+    &__backdrop {
+        display: none;
+    }
+
+    @include breakpoint($breakpoint) {
+        &__backdrop--visible {
+            display: block;
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            background: rgba(0, 0, 0, 0.55);
+        }
+    }
+}
+
+@keyframes public-float {
+    0%,
+    100% {
+        transform: translate(0, 0) scale(1);
+    }
+
+    50% {
+        transform: translate(rem(-60), rem(40)) scale(1.1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .public__blob {
+        animation: none;
+    }
+}

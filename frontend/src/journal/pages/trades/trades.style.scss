@@ -1,0 +1,345 @@
+@use 'journal/assets/styles/abstracts' as *;
+
+.trades {
+    display: flex;
+    flex-direction: column;
+    gap: rem(20);
+
+    &__summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: rem(16);
+    }
+
+    &__summary-item {
+        @include card;
+        display: flex;
+        flex-direction: column;
+        gap: rem(6);
+        padding: rem(16) rem(18);
+    }
+
+    &__summary-value {
+        font-family: 'JetBrains Mono', $font-mono;
+        font-size: rem(22);
+        font-weight: $weight700;
+        color: $white;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: rem(12);
+    }
+
+    &__account {
+        min-width: rem(150);
+    }
+
+    &__search {
+        flex: 1;
+        min-width: rem(200);
+        max-width: rem(340);
+        margin-left: auto;
+    }
+
+    &__table {
+        @include card;
+        overflow: hidden;
+    }
+
+    &__thumb {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: rem(64);
+        height: rem(40);
+        padding: 0;
+        border-radius: rem(8);
+        border: 1px solid $border-strong;
+        background: $main-bg;
+        overflow: hidden;
+        cursor: zoom-in;
+        @include transition(border-color box-shadow transform);
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            @include transition(transform);
+        }
+
+        &:hover {
+            border-color: $secondary;
+            box-shadow: 0 0 rem(14) rgba(34, 195, 255, 0.35);
+
+            img {
+                transform: scale(1.08);
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid $secondary;
+            outline-offset: 2px;
+        }
+
+        &--empty {
+            border-style: dashed;
+            border-color: $border;
+            color: $text-dim;
+            cursor: default;
+        }
+    }
+
+    &__quick-image {
+        display: block;
+        width: rem(440);
+        max-width: 60vw;
+        max-height: rem(320);
+        object-fit: contain;
+        border-radius: rem(8);
+    }
+
+    &__preview-image {
+        display: block;
+        width: 100%;
+        max-height: 80vh;
+        object-fit: contain;
+        border-radius: rem(10);
+        background: $main-bg;
+    }
+
+    &__row {
+        animation: trades-row-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    &__date {
+        font-size: rem(13);
+        color: $text-muted;
+        white-space: nowrap;
+    }
+
+    &__instrument {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: rem(6);
+    }
+
+    &__instrument-name {
+        font-weight: $weight700;
+        color: $white;
+        letter-spacing: rem(0.4);
+    }
+
+    &__tag {
+        padding: rem(1) rem(7);
+        border-radius: rem(6);
+        font-size: rem(11);
+        font-weight: $weight600;
+
+        &--long {
+            color: $profit;
+            background: $profit-soft;
+        }
+
+        &--short {
+            color: $loss;
+            background: $loss-soft;
+        }
+
+        &--funded {
+            color: $secondary;
+            background: $secondary-soft;
+        }
+    }
+
+    &__setup {
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__muted {
+        font-size: rem(12);
+        color: $text-dim;
+    }
+
+    &__mono {
+        font-family: 'JetBrains Mono', $font-mono;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__outcome {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: rem(46);
+        padding: rem(3) rem(10);
+        border-radius: rem(20);
+        font-size: rem(12);
+        font-weight: $weight700;
+
+        &--win {
+            color: $profit;
+            background: $profit-soft;
+            box-shadow: 0 0 rem(12) rgba(34, 197, 94, 0.2);
+        }
+
+        &--loss {
+            color: $loss;
+            background: $loss-soft;
+        }
+
+        &--breakeven {
+            color: $amber;
+            background: $amber-soft;
+        }
+
+        &--pending {
+            color: $secondary;
+            background: $secondary-soft;
+        }
+    }
+
+    &__pnl {
+        font-weight: $weight700;
+
+        &--profit {
+            color: $profit;
+        }
+
+        &--loss {
+            color: $loss;
+        }
+
+        &--none {
+            color: $text-muted;
+        }
+    }
+
+    &__actions {
+        display: inline-flex;
+        gap: rem(6);
+    }
+
+    &__action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: rem(32);
+        height: rem(32);
+        border-radius: rem(8);
+        border: 1px solid $border;
+        background: transparent;
+        color: $text-muted;
+        cursor: pointer;
+        @include transition;
+
+        &:hover {
+            color: $secondary;
+            border-color: $border-neon;
+        }
+
+        &--danger:hover {
+            color: $loss;
+            border-color: rgba(244, 63, 94, 0.4);
+        }
+
+        &:focus-visible {
+            outline: 2px solid $secondary;
+            outline-offset: 2px;
+        }
+    }
+
+    @include breakpoint($breakpoint) {
+        &__summary {
+            gap: rem(8);
+        }
+
+        &__summary-item {
+            padding: rem(12);
+        }
+
+        &__summary-value {
+            font-size: rem(15);
+        }
+
+        &__search {
+            max-width: none;
+            margin-left: 0;
+        }
+    }
+}
+
+@keyframes trades-row-in {
+    from {
+        opacity: 0;
+        transform: translateY(rem(8));
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .trades__row {
+        animation: none;
+    }
+}
+
+// Popover portal-da render olunur — `.trades` blokundan kənarda.
+.trades__quick .ant-popover-inner {
+    padding: 6px;
+    background: #0d1322;
+    border: 1px solid rgba(34, 195, 255, 0.35);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 24px rgba(13, 128, 242, 0.2);
+}
+
+// Formdan uçub gələn kart düşəndə sətir parlayır; SL-dirsə həm də yüngülcə titrəyir.
+.trades__row--landed > td {
+    animation: trades-landed 2.2s ease-out;
+}
+
+.trades__row--shake {
+    animation: trades-shake 0.5s ease-in-out 0.1s both !important;
+}
+
+@keyframes trades-landed {
+    0% {
+        background: rgba(34, 195, 255, 0.28);
+        box-shadow: inset 0 0 0 1px rgba(34, 195, 255, 0.6);
+    }
+
+    100% {
+        background: transparent;
+        box-shadow: none;
+    }
+}
+
+@keyframes trades-shake {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+
+    20%,
+    60% {
+        transform: translateX(-6px);
+    }
+
+    40%,
+    80% {
+        transform: translateX(6px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .trades__row--landed > td,
+    .trades__row--shake {
+        animation: none !important;
+    }
+}

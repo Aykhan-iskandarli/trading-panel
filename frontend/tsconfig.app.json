@@ -25,7 +25,8 @@
             "core/*": ["./src/core/*"],
             "pages/*": ["./src/pages/*"],
             "router/*": ["./src/router/*"],
-            "store/*": ["./src/store/*"]
+            "store/*": ["./src/store/*"],
+            "journal/*": ["./src/journal/*"]
         }
     },
     "include": ["src"]

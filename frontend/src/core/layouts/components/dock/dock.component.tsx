@@ -17,12 +17,14 @@ import CandlesIcon from 'assets/images/icons/candles.icon';
 import ReplayIcon from 'assets/images/icons/replay.icon';
 import TargetIcon from 'assets/images/icons/target.icon';
 import DatabaseIcon from 'assets/images/icons/database.icon';
+import JournalIcon from 'assets/images/icons/journal.icon';
 import {useDockStyles} from './dock.style';
 import {IDockItem} from './dock';
 
 const ICON = {size: 24, stroke: 1.3};
 const ITEMS: IDockItem[] = [
     {key: 'chart', labelKey: 'nav_chart', icon: <CandlesIcon {...ICON}/>, route: Routes.chart},
+    {key: 'journal', labelKey: 'nav_journal', icon: <JournalIcon {...ICON}/>, route: Routes.journal},
     {key: 'data', labelKey: 'nav_data', icon: <DatabaseIcon {...ICON}/>, route: Routes.data, feature: 'data'},
     // Replay lives on the chart page: ?replay=1 opens it with the start chooser.
     {key: 'replay', labelKey: 'nav_replay', icon: <ReplayIcon {...ICON}/>, route: `${Routes.chart}?replay=1`, feature: 'replay'},

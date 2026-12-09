@@ -185,6 +185,7 @@ class FakeRequest:
 class StreamEventTests(unittest.TestCase):
     def test_sends_oanda_bars_then_tick_updates(self) -> None:
         import api.routes_live as routes_live
+        routes_live._answers.clear()
         hub = PriceHub(instruments=("XAU_USD",))
         fetched = [LiveBar(T0 - 60, 1, 2, 0.5, 1.5, 5, True), LiveBar(T0, 1.5, 1.6, 1.4, 1.5, 2, False)]
         fed = threading.Event()
@@ -211,6 +212,50 @@ class StreamEventTests(unittest.TestCase):
         self.assertEqual(updates[-1], {"time": T0, "open": 1.5, "high": 1.9, "low": 1.4, "close": 1.9, "volume": 3,
                                        "complete": False})
         self.assertIn("status", kinds)
+
+
+class SharedFetchTests(unittest.TestCase):
+    def setUp(self) -> None:
+        import api.routes_live as routes_live
+        self.rl = routes_live
+        routes_live._answers.clear()
+
+    def test_many_charts_one_request(self) -> None:
+        calls: list[tuple] = []
+        gate = threading.Event()
+
+        def slow_fetch(*args):  # noqa: ANN002
+            calls.append(args)
+            gate.wait(2)
+            return [LiveBar(T0, 1, 2, 0.5, 1.5, 5, False)]
+
+        results: list[list[LiveBar]] = []
+        with mock.patch.object(self.rl, "_fetch", slow_fetch):
+            threads = [threading.Thread(target=lambda: results.append(self.rl._shared_fetch("XAU_USD", "M1", T0)))
+                       for _ in range(8)]
+            for t in threads:
+                t.start()
+            time_limit = threading.Event()
+            time_limit.wait(0.2)        # all eight are waiting on the first one's request
+            gate.set()
+            for t in threads:
+                t.join()
+            results.append(self.rl._shared_fetch("XAU_USD", "M1", T0))   # within SHARE_SECONDS: no new request
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(results), 9)
+        # every chart gets its own bars: one chart's edits never reach another's
+        results[0][0].high = 99
+        self.assertEqual(results[1][0].high, 2)
+
+    def test_failure_is_not_kept(self) -> None:
+        def broken(*_):  # noqa: ANN002
+            raise RuntimeError("down")
+
+        with mock.patch.object(self.rl, "_fetch", broken):
+            with self.assertRaises(RuntimeError):
+                self.rl._shared_fetch("XAU_USD", "M1", T0)
+        with mock.patch.object(self.rl, "_fetch", lambda *_: []):
+            self.assertEqual(self.rl._shared_fetch("XAU_USD", "M1", T0), [])
 
 
 if __name__ == "__main__":
